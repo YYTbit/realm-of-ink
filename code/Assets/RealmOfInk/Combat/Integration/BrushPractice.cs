@@ -37,6 +37,21 @@ namespace RealmOfInk.Combat.Integration
         void LaunchPractice()
         {
             correction=null;
+            if(reader.Closed || Practice==Lesson.Loop)
+            {
+                if(Practice==Lesson.Stroke) correction="画一条线，起笔和收笔要分开";
+                else if(!reader.Closed) correction="再画大一点，绕一圈回到起笔处再松手";
+                else
+                {
+                    Practice=Lesson.Complete;
+                    finishAt=Time.time+Encounter.GuardDuration;
+                    pack.Guard=Encounter.GuardDuration;
+                    sound.Play("Veil",.19f);
+                    Debug.Log("Journey practice shield raised");
+                }
+                reader.Suspend();
+                return;
+            }
             launched=Time.time;
             inFlight=true;
             sky.Storm.Draw(reader,trial.View,sky.World(pack.Position[pack.Focus]));
@@ -61,15 +76,6 @@ namespace RealmOfInk.Combat.Integration
                 {
                     Practice=Lesson.Loop;
                     Debug.Log("Journey practice stroke hit");
-                }
-                else if(!hit.Closed) correction="再画大一点，绕一圈回到起笔处再松手";
-                else
-                {
-                    Practice=Lesson.Complete;
-                    finishAt=Time.time+1.25f;
-                    pack.Guard=1.25f;
-                    sound.Play("Veil",.19f);
-                    Debug.Log("Journey practice loop hit");
                 }
                 reader.Suspend();
                 return;
@@ -105,7 +111,7 @@ namespace RealmOfInk.Combat.Integration
             bool first=Practice==Lesson.Stroke, done=Practice==Lesson.Complete;
             Band(375,32,530,104);
             Text(42,done?"护体生效":first?"试笔    1 / 2     挥墨":"试笔    2 / 2     回环",24,gold);
-            string hint=done?"闭环命中可以护体，冷却 2.5 秒":inFlight?"墨浪已出手":!CanPractice?"命中！等墨条回满，再画下一笔":
+            string hint=done?"画圈只防御，长笔攻击。墨盾冷却 2.5 秒":inFlight?"墨浪已出手":!CanPractice?"命中！等墨条回满，再画下一笔":
                 correction??(first?"按住鼠标左键，沿光点拖动，松手发射":"按住左键画个大圈，回到起点再松手");
             Text(84,hint,19,paper);
             GUI.color=new Color(.21f,.33f,.38f);

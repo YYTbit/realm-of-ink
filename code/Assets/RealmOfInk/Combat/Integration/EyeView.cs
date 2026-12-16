@@ -13,7 +13,12 @@ namespace RealmOfInk.Combat.Integration
         bool free,ownsLock;
         SigilReader ink;
         float reach;
-        public void Pen(SigilReader reader)=>ink=reader;
+        float guard;
+        public void Pen(SigilReader reader,float remaining)
+        {
+            ink=reader;
+            guard=remaining;
+        }
         public bool Bob { get; private set; }=true;
         public EyeView(Studio studio) { art=studio; }
 
@@ -84,7 +89,9 @@ namespace RealmOfInk.Combat.Integration
             float cast=ink.Throw;
             float swing=fight!=null && fight.Swing?Mathf.Sin(Mathf.PI*fight.Motion/fight.Duration):0;
             float charge=fight?.Action==Move.Charge?Mathf.Min(1,fight.Motion*2):0;
-            float magic=Mathf.Max(cast,Mathf.Max(charge,fight?.Ward>0 ? .45f : 0));
+            float shield=fight?.Ward ?? guard;
+            float ward=Mathf.SmoothStep(0,1,shield/.18f);
+            float magic=Mathf.Max(cast,Mathf.Max(charge,ward));
             float h=.004f*Mathf.Sin(Time.time*2.35f)-.009f*bounce+.022f*nod;
             root.localScale=new Vector3(Mathf.Min(1,view.aspect/.98f),1,1);
             left.localPosition=new Vector3(-.267f+.014f*sway+.054f*magic-.03f*lean,-.217f+h+.018f*sway+.103f*magic,.475f-.026f*sway+.066f*magic);
@@ -116,9 +123,10 @@ namespace RealmOfInk.Combat.Integration
             }
             else view.fieldOfView=75;
             seal.gameObject.SetActive(magic>.01f || swing>.01f);
-            seal.localPosition=left.localPosition+new Vector3(.041f,.148f,.13f);
+            seal.localPosition=Vector3.Lerp(left.localPosition+new Vector3(.041f,.148f,.13f),
+                new Vector3(-.18f,-.032f,.66f),ward);
             seal.localRotation=Quaternion.Euler(0,0,Time.time*149);
-            seal.localScale=Vector3.one*(.55f+.45f*Mathf.Max(magic,swing));
+            seal.localScale=Vector3.one*(.55f+.45f*Mathf.Max(magic,swing)+ward*1.65f);
         }
     }
 }

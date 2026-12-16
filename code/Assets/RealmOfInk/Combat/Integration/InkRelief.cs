@@ -13,6 +13,21 @@ namespace RealmOfInk.Combat.Integration
         readonly List<Vector3> vertices=new();
         readonly List<Vector2> uv=new();
         readonly List<int> triangles=new();
+        readonly Vector3[] drops=new Vector3[BrushCurve.MaxDrops];
+        readonly int[] contactMask=new int[StormPack.Count];
+        int dropCount,spent,touched=-1;
+        float dissipateAt;
+        public bool FollowThrough { get; private set; }
+        public int Hits
+        {
+            get
+            {
+                if(Target<0 || Target>=contactMask.Length) return 0;
+                int count=0;
+                for(int mask=contactMask[Target];mask!=0;mask&=mask-1) ++count;
+                return count;
+            }
+        }
         Vector3 step,forward;
         Bounds swept;
         float travelled,earliest,span,radius;
@@ -50,6 +65,10 @@ namespace RealmOfInk.Combat.Integration
             float scale=span/Mathf.Max(1,hi.x-lo.x,hi.y-lo.y);
             edges.Clear();vertices.Clear();uv.Clear();triangles.Clear();
             foreach(var path in paths) Trace(path,center,scale,facing);
+            spent=0;
+            touched=-1;
+            FollowThrough=false;
+            PlaceDrops(reader.Drops);
             mesh.Clear();
             mesh.indexFormat=vertices.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16;
             mesh.SetVertices(vertices);
@@ -99,6 +118,29 @@ namespace RealmOfInk.Combat.Integration
             }
         }
 
+        // Sample the arc, never the mouse event count. Disconnected strokes share one budget.
+        void PlaceDrops(int count)
+        {
+            dropCount=0;
+            float length=0;
+            foreach(var edge in edges) length+=Vector3.Distance(edge.a,edge.b);
+            if(count==0 || length<=0) return;
+            float start=0;
+            foreach(var edge in edges)
+            {
+                float segment=Vector3.Distance(edge.a,edge.b);
+                if(segment<=0) continue;
+                while(dropCount<count)
+                {
+                    float distance=(dropCount+.5f)*length/count-start;
+                    if(distance>segment) break;
+                    var p=Vector3.Lerp(edge.a,edge.b,distance/segment);
+                    drops[dropCount++]=p;
+                }
+                start+=segment;
+            }
+        }
+
         void Quad(int x,int y,int stride)
         {
             triangles.Add(x-stride);triangles.Add(y-stride);triangles.Add(x);
@@ -107,7 +149,9 @@ namespace RealmOfInk.Combat.Integration
 
         public void BeginStep(float dt)
         {
+            FollowThrough=touched>=0;
             earliest=2;
+            System.Array.Clear(contactMask,0,contactMask.Length);
             Target=-1;
             // Let the complete outline appear in front of the brush before cruising.
             float distance=Mathf.Min(92-travelled,dt*(travelled<3.2f?14:travelled<10?19:42));
@@ -119,6 +163,7 @@ namespace RealmOfInk.Combat.Integration
 
         public bool Threatens(Vector3 center)
         {
+            if(FollowThrough) return false;
             var ahead=Vector3.Dot(center-root.localPosition,forward);
             if(ahead<3.6f || ahead>10.5f) return false;
             var box=new Bounds(center,Vector3.one*(2.6f+2*radius));
@@ -134,6 +179,23 @@ namespace RealmOfInk.Combat.Integration
             broad.Encapsulate(new Bounds(box.center+drift,box.size));
             if(!swept.Intersects(broad)) return;
             Vector3 pos=root.localPosition;
+            if(id>=0 && id<contactMask.Length)
+            {
+                // Body and wings can overlap. Count each droplet once per beast.
+                if(touched>=0 && touched!=id) return;
+                var mask=StrokeSweep.DropMask(drops,dropCount,pos,step,box,drift)&~spent;
+                contactMask[id]|=mask;
+                for(int i=0;i<dropCount;i++)
+                {
+                    if((mask&(1<<i))==0) continue;
+                    Vector3 at=pos+drops[i];
+                    if(!StrokeSweep.Contact(at,at,step,box,drift,out float time,out var point) || time>=earliest) continue;
+                    earliest=time;
+                    Target=id;
+                    Contact=point;
+                }
+                return;
+            }
             foreach(var edge in edges)
             {
                 if(!StrokeSweep.Contact(pos+edge.a,pos+edge.b,step,box,drift,out float t,out var point)
@@ -160,6 +222,7 @@ namespace RealmOfInk.Combat.Integration
 
         public void Intercept(SkyAttack attack,StormView stage)
         {
+            if(FollowThrough) return;
             int oldTarget=Target;
             float oldTime=earliest;
             var oldPoint=Contact;
@@ -174,9 +237,20 @@ namespace RealmOfInk.Combat.Integration
 
         public void FinishStep()
         {
-            front.enabled=travelled>1.6f;
-            root.localPosition+=step*Mathf.Min(1,earliest);
-            if(Target>=0 || travelled>=92) Stop();
+            front.enabled=travelled>1.6f && !FollowThrough;
+            if(Target>=0 && Target<contactMask.Length)
+            {
+                // The first contact breaks the ribbon. Unspent beads keep moving through
+                // the depth of the same beast and cannot hit the same body twice.
+                if(touched<0) dissipateAt=travelled+6;
+                touched=Target;
+                spent|=contactMask[Target];
+                front.enabled=false;
+                if(spent==(1<<dropCount)-1) { Stop(); return; }
+            }
+            else if(Target>=0) { Stop(); return; }
+            root.localPosition+=step;
+            if(travelled>=92 || touched>=0 && travelled>=dissipateAt) Stop();
         }
 
         public void Stop()=>root.gameObject.SetActive(false);

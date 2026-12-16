@@ -250,7 +250,7 @@ namespace RealmOfInk.Combat.Integration
                 State==Phase.Cleared?"康乐园已复原。移动鼠标环视，右键重新游历。":
                 "回墨约半秒。等墨条蓄满，再挥出长笔。",18,gold);
             Write(143,611,confirmRestart?"选择右侧按钮可保留当前进度。":
-                "闭环命中可护体，冷却 2.5 秒。苍龙收势时伤害提升一半。",16,quiet);
+                "长笔攻击，画圈只生成墨盾。护体 1.25 秒，冷却 2.5 秒。",16,quiet);
             bool restart=Button(742,180,confirmRestart?"确认重来":"从头开始",new Color(.115f,.2f,.24f),paper);
             bool resume=Button(936,202,Briefing!=0?"返回介绍":"继续游历",gold,new Color(.06f,.092f,.123f));
             style.alignment=TextAnchor.MiddleCenter;
@@ -299,7 +299,7 @@ namespace RealmOfInk.Combat.Integration
                 GUI.color=charge<1?gold:new Color(.4f,.94f,.84f);
                 GUI.DrawTexture(new Rect(88,130,105*charge,6),Texture2D.whiteTexture);
                 GUI.color=Color.white;
-                GUI.Label(new Rect(199,116,97,35),delay>0?$"护体 {delay:F1}s":"闭环就绪",style);
+                GUI.Label(new Rect(199,116,97,35),delay>0?$"冷却 {delay:F1}s":"闭环就绪",style);
             }
             if(reader.Multi && (State==Phase.Courtyard || State==Phase.Battle))
             {

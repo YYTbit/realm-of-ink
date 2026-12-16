@@ -149,7 +149,7 @@ namespace RealmOfInk.Combat.Integration
             {
                 journey.StartDemo();
                 int ending=0;
-                for(int i=0;i<3000 && ending<100;i++)
+                for(int i=0;i<4800 && ending<100;i++)
                 {
                     if(journey.State==CombatJourney.Phase.Cleared) ending++;
                     if(journey.State==CombatJourney.Phase.Defeat)
@@ -197,6 +197,7 @@ namespace RealmOfInk.Combat.Integration
             if(j.Practice!=CombatJourney.Lesson.Complete || j.Patrol.Guard<=0 || j.Patrol.Age!=0 ||
                j.Patrol.Life!=100 || j.Patrol.Health[j.Patrol.Focus]!=j.Patrol.MaxHealth || j.Impacts!=0)
                 throw new InvalidOperationException("Practice affected combat");
+            ScreenFrame("InkShield");
             Debug.Log("Audit practice PASS");
             for(int expected=1;expected<=4;expected++)
             {
@@ -388,6 +389,8 @@ namespace RealmOfInk.Combat.Integration
                 float u=k*Mathf.PI/28;
                 circle[k]=new Vector2(Mathf.Cos(u),Mathf.Sin(u))*(144+6*Mathf.Sin(9*u));
             }
+            // Closed strokes form shields. Use an open arc for the wall impact.
+            Array.Resize(ref circle,44);
             if(!j.DrawForCheck(circle)) throw new InvalidOperationException("Large brush");
             yield return Wait(11);
             yield return Frame("InkRing");

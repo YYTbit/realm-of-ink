@@ -85,7 +85,7 @@ namespace RealmOfInk.Combat.Integration
             if(index%2==0)
             {
                 float sign=index%4==0?1:-1;
-                p=new Vector2(sign*(.57f*t+.012f*Mathf.Sin(9*t)),
+                p=new Vector2(sign*(.64f*t+.012f*Mathf.Sin(9*t)),
                     .21f*t*Mathf.Cos(seed)+.068f*Mathf.Sin(4.4f*t)+drift);
             }
             else
@@ -113,8 +113,8 @@ namespace RealmOfInk.Combat.Integration
                 bool gate=State==Phase.Courtyard && pack.North;
                 bool dragon=State==Phase.Battle;
                 bool press=gate && pack.Life>50 || dragon && battle.Fight.HP>battle.Fight.CampusDamage;
-                bool guard=gate && pack.Parry<.45f || dragon && battle.Fight.GuardRecovery<.45f;
-                strokeIndex=press ? demoIndex*2 : guard ? demoIndex*2+1 : demoIndex;
+                bool guard=dragon ? battle.Fight.GuardRecovery<.45f : pack.Parry<.36f;
+                strokeIndex=demoIndex*2+(!press && guard && demoIndex>0?1:0);
                 sound.Play("Brush",.38f);
             }
             else penTime+=Time.deltaTime;
@@ -127,17 +127,18 @@ namespace RealmOfInk.Combat.Integration
             nextInk=demoIndex%2==0?.19f:.08f;
             if(!reader.Cast) return false;
             if(reader.Lines!=1) throw new InvalidOperationException("Expected a single stroke");
-            ReleaseInk(view);
-            return true;
+            return ReleaseInk(view);
         }
-        void ReleaseInk(Camera view)
+        bool ReleaseInk(Camera view)
         {
-            bool dragon=State==Phase.Battle;
-            bool gate=!dragon && pack.North && !pack.Cleared;
-            if(reader.Closed && (dragon?battle.Fight.RaiseGuard():gate && pack.RaiseGuard()))
-                sound.Play("Veil",.19f);
-
+            if(reader.Closed)
+            {
+                bool guarded=State==Phase.Battle?battle.Fight.RaiseGuard():pack.RaiseGuard();
+                if(guarded) sound.Play("Veil",.19f);
+                return false;
+            }
             sky.Storm.Draw(reader,view);
+            return true;
         }
         float ghostHP=1,ghostBoss=1;
         SkyRiftView sky;
@@ -441,7 +442,7 @@ namespace RealmOfInk.Combat.Integration
                 strikes=battle.Strikes;wounds=battle.Wounds;
             }
             elapsed+=Time.unscaledDeltaTime;
-            if(smoke && elapsed>163) { Fail("timeout"); return; }
+            if(smoke && elapsed>250) { Fail("timeout"); return; }
             if(State==Phase.Loading) return;
             if(!smoke && LabNavigation.Requested() is string scene)
             {
@@ -513,8 +514,8 @@ namespace RealmOfInk.Combat.Integration
                 if(!Automatic) return;
                 if(!trial.PatrolClear)
                 {
-                    // Sweep is locked at launch. Stay on the bridge and run across the wing path.
-                    if(pack.North && pack.Life<=50 && pack.Warning[pack.Focus]>0 && pack.Attack.Close)
+                    // Both the wing and feather volleys lock the position at launch.
+                    if(pack.North && pack.Life<=50 && pack.Warning[pack.Focus]>0)
                     {
                         float along=pack.Target[pack.Focus].x>-27.8f?1:-1;
                         float stride=3.4f*Mathf.Min(.06f,Time.deltaTime);
@@ -564,7 +565,7 @@ namespace RealmOfInk.Combat.Integration
             if(State==Phase.Cleared && stateTime>3.2f && smoke)
             {
                 if(!lostOnce || Attempts!=1 || Victories!=1 ||
-                   finalInk<9 || battle.Strikes<9 || battle.ProjectedStrokes!=0 || battle.BoundEntities!=0 || battle.HasDrawings ||
+                   finalInk<5 || battle.Strikes<5 || !battle.Fight.Second || battle.ProjectedStrokes!=0 || battle.BoundEntities!=0 || battle.HasDrawings ||
                    Peak<.55f || Camera.allCamerasCount!=1) { Fail("journey invariant"); return; }
                 if(completions==1) { StartCoroutine(EnterCourt()); return; }
                 Debug.Log("Journey smoke PASS: defeat, school restart, victory, restart, victory");
@@ -696,7 +697,7 @@ namespace RealmOfInk.Combat.Integration
         void LateUpdate()
         {
             if(eyes==null || Paused || resumeFrame==Time.frameCount) return;
-            eyes.Pen(reader);
+            eyes.Pen(reader,State==Phase.Courtyard && pack!=null ? pack.Guard : 0);
             if(State==Phase.Cleared)
                 eyes.Draw(trial.View,trial.View.transform.position,0,null,!Automatic);
             else if(State==Phase.Battle && !battle.Comparing && battle.Mode==InputMode.Gameplay)

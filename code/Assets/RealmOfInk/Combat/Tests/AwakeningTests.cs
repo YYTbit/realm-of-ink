@@ -14,7 +14,7 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(1,peng.Alive);
             Assert.Greater(kapok.Position[kapok.Focus].z,6);
             Assert.Less(peng.Position[peng.Focus].x,-35);
-            for(int i=0;i<kapok.MaxHealth/6;i++) Assert.IsTrue(kapok.Cast(kapok.Focus,false,false,1));
+            for(int i=0;i<5;i++) Assert.IsTrue(kapok.Cast(kapok.Focus,false,false,1));
             Assert.IsTrue(kapok.Cleared);
             Assert.IsFalse(kapok.Cast(kapok.Focus,false,false,1));
             Assert.AreEqual(peng.MaxHealth,peng.Health[peng.Focus]);
@@ -64,7 +64,9 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(7.5f,f.Body.y);
             f.Lift(-11);
             Assert.AreEqual(0,f.Body.y);
-            for(int i=0;i<8;i++) f.InkImpact(true);
+            f.InkImpact(true);
+            Assert.AreEqual(f.MaxHealth,f.Health);
+            for(int i=0;i<8;i++) f.InkImpact(false);
             Assert.AreEqual(Beast.Transform,f.State);
             Assert.AreEqual(180,f.Health);
             Assert.Greater(f.Ward,0);
@@ -99,6 +101,8 @@ namespace RealmOfInk.Combat.Tests
         {
             var pack=new StormPack();
             Assert.IsTrue(pack.Cast(2,false,false,3,true));
+            CollectionAssert.AreEqual(new[]{6,8,24,8,6},pack.Health);
+            Assert.IsTrue(pack.Cast(2,false,false,3));
             CollectionAssert.AreEqual(new[]{3,5,18,5,3},pack.Health);
             Assert.Greater(pack.Guard,0);
             Assert.IsTrue(pack.Cast(2,true,false));

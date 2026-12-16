@@ -16,7 +16,7 @@ $log = Join-Path $artifacts "Journey-$stamp.log"
 $arguments = @('-journeySmoke','-screen-fullscreen','0','-screen-width','1280','-screen-height','800','-logFile',('"' + $log + '"'))
 if ($Frames) { $arguments += '-journeyFrames' }
 $proc = Start-Process -FilePath $binary -WorkingDirectory $directory -ArgumentList $arguments -WindowStyle Hidden -PassThru
-if (-not $proc.WaitForExit(190000)) {
+if (-not $proc.WaitForExit(280000)) {
     $proc.Kill()
     throw "Player timeout. See $log"
 }

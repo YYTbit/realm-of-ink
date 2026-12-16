@@ -13,6 +13,7 @@ namespace RealmOfInk.Combat.Integration
 
         readonly Network net=JsonUtility.FromJson<Network>(Resources.Load<TextAsset>("KangyuanSigil").text);
         readonly List<Vector2> stroke=new(),knots=new(),preview=new();
+        public int Drops { get; private set; }
         public float Charge { get; private set; }
         float storedInk;
         bool waitForRelease;
@@ -149,12 +150,12 @@ namespace RealmOfInk.Combat.Integration
             int decision=draft.Count==1?Classify(draft[0]):0;
             Paths.Clear();Paths.AddRange(draft);draft.Clear();
             Charge=Strength(BrushCurve.Charge(length,Screen.height),Time.time-released);
-            Closed &= Charge>=.34f;
+            Drops=Closed?0:BrushCurve.DropCount(length,Screen.height,Readiness);
             released=Time.time;
             Cast=true;
             Wave=current;
-            Feedback=decision>0?$"AI 识印    {new[]{"","引雷","展翼","补日"}[decision]}    {Confidence:P0}":
-                $"自由造物    {Lines} 笔    "+(Closed?"回环护体":"轮廓冲击");
+            Feedback=Closed?"回环墨盾":decision>0?$"AI 识印    {new[]{"","引雷","展翼","补日"}[decision]}    {Confidence:P0}":
+                $"自由造物    {Lines} 笔    轮廓冲击";
             if(Multi) Feedback+="    右键施放    Tab 退出";
             return true;
         }

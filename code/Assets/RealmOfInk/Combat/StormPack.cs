@@ -20,7 +20,7 @@ namespace RealmOfInk.Combat
         public int Life=100, Focus=2;
         public CampusSite Site { get; }
         public bool North=>Site==CampusSite.Gate;
-        public int MaxHealth=>North?78:60;
+        public int MaxHealth=>60;
         public int Damage=>North?26:20;
         public float Knockback=>North?7.2f:4.8f;
         public float Height=>North?4.4f:3.2f;
@@ -133,22 +133,22 @@ namespace RealmOfInk.Combat
         public bool RaiseGuard()
         {
             if(Failed || Cleared || Parry>0) return false;
-            Guard=1.25f;
-            Parry=2.5f;
+            Guard=Encounter.GuardDuration;
+            Parry=Encounter.GuardCooldown;
             return true;
         }
 
-        public bool Cast(int index,bool pulse,bool shield,int lines=0,bool closed=false,float charge=1)
+        public bool Cast(int index,bool pulse,bool shield,int lines=0,bool closed=false,int drops=BrushCurve.MaxDrops)
         {
             if(Failed || index<0 || index>=Count || Health[index]<=0) return false;
+            if(closed) return RaiseGuard();
             if(shield && Parry<=0) { Guard=1.25f; Parry=3; }
             bool storm=pulse && Pulse<=0;
             if(!storm && lines==0 && Strike>0) return false;
             if(storm) Pulse=3.2f;
             Strike=.24f;
             Focus=index;
-            if(closed) RaiseGuard();
-            int brush=Site==CampusSite.Mixed?6:Mathf.RoundToInt(6*Mathf.Clamp01(charge/.62f));
+            int brush=Site==CampusSite.Mixed?6:BrushCurve.Damage(drops);
             for(int i=0;i<Count;i++)
             {
                 if(Health[i]<=0) continue;
