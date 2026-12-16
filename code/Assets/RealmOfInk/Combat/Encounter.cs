@@ -43,6 +43,7 @@ namespace RealmOfInk.Combat
         public float Exposed { get; private set; }
         public float Rooted { get; private set; }
         public bool Second { get; private set; }
+        public int CampusDamage => Second ? 37 : 34;
         public bool Finished => Health <= 0 || HP <= 0;
         public float Warning => OnCampus ? (Attack.Close?(Second?.47f:.54f):Second?.54f:.61f) : Second ? .82f : 1.08f;
         public float Radius => Second ? 1.92f : 3.48f;
@@ -308,15 +309,19 @@ namespace RealmOfInk.Combat
             if(!Finished) Altitude=Mathf.Clamp(Altitude+meters,0,OnCampus?32:7.5f);
         }
 
+        public bool RaiseGuard()
+        {
+            if(Finished || GuardRecovery>0) return false;
+            Ward=Mathf.Max(Ward,1.25f);
+            wardPower=Mathf.Max(1,wardPower);
+            if(OnCampus) GuardRecovery=2.5f;
+            return true;
+        }
+
         public void InkImpact(bool loop,float charge=1)
         {
             if(Finished || State==Beast.Transform) return;
-            if(loop && GuardRecovery<=0)
-            {
-                Ward=Mathf.Max(Ward,1.25f);
-                wardPower=Mathf.Max(1,wardPower);
-                if(OnCampus) GuardRecovery=2.5f;
-            }
+            if(loop) RaiseGuard();
             if(!OnCampus) { Hit(36,Second?Element.Fire:Element.Wood,2); return; }
             float damage=Mathf.Clamp01(charge/.62f)*(Second?20:25);
             if(State==Beast.Recover) damage*=1.5f;
@@ -405,7 +410,7 @@ namespace RealmOfInk.Combat
                         }
                         else if (!Invincible)
                         {
-                            float damage = Mathf.Min(HP, OnCampus?(Second?37:34):Second ? 19 : 24);
+                            float damage = Mathf.Min(HP, OnCampus?CampusDamage:Second ? 19 : 24);
                             HP -= damage;
                             Combo = 0;
                             if(HP<=0) Ward = Flight = 0;

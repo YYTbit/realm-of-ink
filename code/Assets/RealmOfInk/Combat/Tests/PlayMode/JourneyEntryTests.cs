@@ -33,6 +33,30 @@ namespace RealmOfInk.Combat.Tests
             Assert.IsFalse(CombatJourney.OverPause(button+Vector2.up*40*scale,width,height));
         }
 
+        [TestCase(1280,720)]
+        [TestCase(1440,900)]
+        [TestCase(2560,1080)]
+        public void DemoUsesOneUnevenStrokeAtATime(int width,int height)
+        {
+            for(int i=0;i<16;i++)
+            {
+                var raw=new System.Collections.Generic.List<Vector2>();
+                for(int k=0;k<=16;k++)
+                {
+                    var p=CombatJourney.DemoPoint(i,k/16f,width,height);
+                    Assert.That(p.x,Is.InRange(0f,(float)width));
+                    Assert.That(p.y,Is.InRange(0f,(float)height));
+                    raw.Add(p);
+                }
+                var fit=new System.Collections.Generic.List<Vector2>();
+                BrushCurve.Fit(raw,height,new System.Collections.Generic.List<Vector2>(),fit);
+                float length=BrushCurve.Length(fit);
+                Assert.Greater(length,height*.5f);
+                Assert.AreEqual(i%2==1,Vector2.Distance(fit[0],fit[^1])<.13f*length);
+                Assert.Greater(Vector2.Distance(raw[0],raw[^1]),.002f*height);
+            }
+        }
+
         [UnityTest]
         public IEnumerator PlayerEntryBuildsOneHeroAndASketchLandscape()
         {
@@ -41,6 +65,13 @@ namespace RealmOfInk.Combat.Tests
             var journey = Object.FindFirstObjectByType<CombatJourney>();
             Assert.IsNotNull(journey);
             float deadline = Time.realtimeSinceStartup + 75;
+            yield return null;
+            Assert.IsTrue(journey.AtTitle);
+            Assert.AreEqual(CombatJourney.Lesson.None,journey.Practice);
+            Assert.IsFalse(journey.Automatic);
+            Assert.AreEqual(CursorLockMode.None,Cursor.lockState);
+            journey.StartFromTitle(false);
+            Assert.IsFalse(journey.AtTitle);
             while (journey.State == CombatJourney.Phase.Loading && Time.realtimeSinceStartup < deadline)
                 yield return null;
             Assert.AreEqual(CombatJourney.Phase.Courtyard, journey.State);
@@ -137,7 +168,6 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(2,net.Lines);
             Assert.IsFalse(net.Submit(1,circle),"A second release in the same frame is suppressed");
             Assert.AreEqual(1,net.Wave);
-            journey.ToggleView();
             yield return null;
             Assert.IsTrue(journey.FirstPerson);
             Assert.IsFalse(rig.transform.Find("Spine").gameObject.activeSelf);
@@ -155,14 +185,13 @@ namespace RealmOfInk.Combat.Tests
             Assert.That(trial.View.transform.forward.x,Is.GreaterThan(.65f));
             Assert.Greater(trial.View.transform.forward.y,initial.y+.15f);
             orbit.Turn(-9,-7);
-            journey.ToggleView();
-            Assert.IsFalse(hands.gameObject.activeSelf);
-            Assert.IsTrue(rig.transform.Find("Spine").gameObject.activeSelf);
-            Assert.IsFalse(orbit.FirstPerson);
+            Assert.IsTrue(orbit.FirstPerson);
             var origin=plaza.position;
             yield return new WaitForSeconds(.4f);
             Assert.Zero(trial.Altitude,"A grounded player stays on the paving until struck.");
             Assert.Less(Vector3.Distance(origin,plaza.position),.01f);
+            Vector3[] drawn=null;
+            bridge.StrokeAccepted+=points=>drawn=points;
             journey.StartDemo();
             while (!bridge.Built && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsFalse(trial.AwaitingAwakening);
@@ -174,12 +203,13 @@ namespace RealmOfInk.Combat.Tests
             Assert.Less(Vector3.Distance(origin,plaza.position),.01f);
             Assert.Greater(trial.PlayerAnchor.position.z-origin.z,21f);
             Assert.GreaterOrEqual(journey.Impacts,7);
-            // ToggleView snaps immediately. During autoplay the next Update moves the
-            // anchor before LateUpdate places the camera for that next frame.
-            journey.ToggleView();
-            Assert.Less(Vector3.Distance(orbit.transform.position, trial.PlayerAnchor.position + Vector3.up*.82f),.01f);
-            journey.ToggleView();
+            Assert.IsTrue(orbit.FirstPerson);
+            Assert.IsTrue(hands.gameObject.activeSelf);
+            Assert.IsFalse(rig.transform.Find("Spine").gameObject.activeSelf);
             Assert.IsTrue(bridge.Built);
+            Assert.Greater(bridge.Samples,12);
+            Assert.IsTrue(System.Array.Exists(drawn,p=>p.x>.12f));
+            Assert.IsTrue(System.Array.Exists(drawn,p=>p.x<-.12f));
             Assert.Greater(bridge.Vertices, 0);
             Assert.Greater(bridge.Triangles, 0);
             var horizon = GameObject.Find("Sketch horizon").GetComponent<MeshFilter>().sharedMesh;
@@ -200,7 +230,7 @@ namespace RealmOfInk.Combat.Tests
             Assert.IsTrue(trial.HoldForBattle);
             Assert.IsTrue(journey.battle.transform.Find("Dragon").gameObject.activeInHierarchy);
             journey.battle.ResetTrial(false);
-            if(!journey.FirstPerson) journey.ToggleView();
+            Assert.IsTrue(journey.FirstPerson);
             yield return null;
             yield return null;
             var fight=journey.battle.Fight;

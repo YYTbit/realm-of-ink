@@ -89,7 +89,8 @@ namespace RealmOfInk.Combat
             if(!guardian) shadow.gameObject.SetActive(e.Altitude<.1f);
             Vector3 dir=guardian?(e.Player-e.Boss).normalized:e.Facing;
             float blend=1-Mathf.Exp(-22*dt);
-            transform.localRotation=Rotation.ShortArc(transform.localRotation,Quaternion.LookRotation(dir),blend);
+            if(dir.sqrMagnitude>.0001f)
+                transform.localRotation=Rotation.ShortArc(transform.localRotation,Quaternion.LookRotation(dir),blend);
             pulse-=dt;
             flash.gameObject.SetActive(pulse>0);
             float time=guardian?e.Clock:e.Motion;

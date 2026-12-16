@@ -24,7 +24,7 @@ foreach($line in $lines){
     }
 }
 Add-Type -AssemblyName System.Drawing
-foreach($stage in 'RainOn','RainOff','Freehand','Impact','InkRing','WallAfter','LightBurst','HeavyBurst','SpaceLab','LightingShadowLab','GeometryLab','InkLab','CombatLab','LightingLab','MainGame','HallPhong','HallGouraud','HallNoShadow','HallMesh','CollegeNight','CollegeDay','NorthGate','NorthGateBack','Huaishi'){
+foreach($stage in 'RainOn','RainOff','Freehand','Impact','InkRing','WallAfter','LightBurst','HeavyBurst','SpaceLab','LightingShadowLab','GeometryLab','InkLab','CombatLab','LightingLab','MainGame','HallPhong','HallGouraud','HallNoShadow','HallMesh','CollegeNight','CollegeDay','NorthGate','Inscription','NorthGateBack','Huaishi'){
     $bitmap=[System.Drawing.Bitmap]::new((Join-Path $folder ($stage+'.png')))
     try {
         $colors=@{}

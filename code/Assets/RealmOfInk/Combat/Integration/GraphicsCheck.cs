@@ -16,7 +16,7 @@ namespace RealmOfInk.Combat.Integration
         static void Launch()
         {
             var args=Environment.GetCommandLineArgs();
-            if(Application.isEditor || (Array.IndexOf(args,"-graphicsSmoke")<0 && Array.IndexOf(args,"-stormFilm")<0 && Array.IndexOf(args,"-inkAudit")<0 && Array.IndexOf(args,"-briefingAudit")<0)) return;
+            if(Application.isEditor || (Array.IndexOf(args,"-graphicsSmoke")<0 && Array.IndexOf(args,"-stormFilm")<0 && Array.IndexOf(args,"-inkAudit")<0 && Array.IndexOf(args,"-briefingAudit")<0 && Array.IndexOf(args,"-titleAudit")<0)) return;
             Application.runInBackground=true;
             var runner=new GameObject("Graphics check");
             DontDestroyOnLoad(runner);
@@ -89,6 +89,7 @@ namespace RealmOfInk.Combat.Integration
                 Shader.SetGlobalFloat("_CampusDay",1);
                 Capture("CollegeDay",new(-13,3.2f,-49),new(16,7.6f,-38),43,2);
                 Capture("NorthGate",new(0,2,-16),new(0,5.48f,7),50,2);
+                Capture("Inscription",new(0,9.12f,-3),new(0,9.12f,7),28,2);
                 Capture("NorthGateBack",new(0,2,30),new(0,5.48f,7),50,2);
                 Capture("Huaishi",new(0,3,17),new(0,9.25f,50),38,2);
             }
@@ -137,7 +138,7 @@ namespace RealmOfInk.Combat.Integration
             return peak;
         }
 
-        IEnumerator Record(CombatJourney journey,Vector2[] stroke,Vector2[] spark)
+        IEnumerator Record(CombatJourney journey)
         {
             string folder=Path.Combine(Application.persistentDataPath,"Kangleyuan","StormFilm");
             Directory.CreateDirectory(folder);
@@ -146,26 +147,19 @@ namespace RealmOfInk.Combat.Integration
             float peak=0;
             try
             {
-                var orbit=FindFirstObjectByType<OrbitCamera>();
-                var loop=new Vector2[65];
-                for(int k=0;k<loop.Length;k++)
+                journey.StartDemo();
+                int ending=0;
+                for(int i=0;i<3000 && ending<100;i++)
                 {
-                    float angle=k*Mathf.PI/32;
-                    loop[k]=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*120;
-                }
-                for(int i=0;i<1320;i++)
-                {
-                    if(i==7) journey.DrawForCheck(stroke,spark);
-                    if(i>=37 && i<47) orbit.Turn(-1.07f,-.58f);
-                    if(i==52) journey.DrawForCheck(new[]{Vector2.left*100,Vector2.right*100});
-                    if(i==110) journey.DrawForCheck(loop);
-                    if(i>=87 && i<97) orbit.Turn(1.07f,.58f);
-                    if(i==139) journey.StartDemo();
+                    if(journey.State==CombatJourney.Phase.Cleared) ending++;
+                    if(journey.State==CombatJourney.Phase.Defeat)
+                        throw new InvalidOperationException("Film ended in defeat");
                     yield return end;
                     rgb.ReadPixels(new Rect(0,0,rgb.width,rgb.height),0,0,false);
                     File.WriteAllBytes(Path.Combine(folder,$"{i:D4}.jpg"),rgb.EncodeToJPG(93));
                     peak=Mathf.Max(peak,MixFrame(file));
                 }
+                if(ending<100) throw new InvalidOperationException("Film timed out");
                 Debug.Log($"Storm ending {journey.State}");
                 Debug.Log($"Storm film samples={AudioSettings.outputSampleRate} peak={peak:F4}");
             }
@@ -267,7 +261,16 @@ namespace RealmOfInk.Combat.Integration
             }
             if(!saved || rise<3.1f || push<4.7f || !j.Patrol.Failed || life!=0 || hits!=5)
                 throw new InvalidOperationException($"Idle damage failed hit={hits} rise={rise} push={push} hp={life}");
-            yield return end;
+            var fallen=trial.PlayerAnchor.position;
+            var look=trial.View.transform.rotation;
+            for(int k=0;k<22;k++)
+            {
+                yield return end;
+                if(j.State!=CombatJourney.Phase.Defeat || !j.Paused || Time.timeScale!=0 || !AudioListener.pause ||
+                   trial.PlayerAnchor.position!=fallen || trial.View.transform.rotation!=look ||
+                   Cursor.lockState!=CursorLockMode.None || j.DrawForCheck(new[]{Vector2.zero,Vector2.up*120}))
+                    throw new InvalidOperationException("Defeated player received input");
+            }
             ScreenFrame("Lost");
             j.RestartJourney();
             for(int frame=0;frame<240 && j.State==CombatJourney.Phase.Loading;frame++) yield return null;
@@ -297,6 +300,22 @@ namespace RealmOfInk.Combat.Integration
 
         IEnumerator Start()
         {
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-titleAudit")>=0)
+            {
+                var game=FindFirstObjectByType<CombatJourney>();
+                for(int frame=0;frame<32;frame++) yield return end;
+                if(!game.AtTitle || game.Practice!=CombatJourney.Lesson.None || game.Patrol!=null)
+                    throw new InvalidOperationException("Court started under title");
+                ScreenFrame("Title"+Screen.width);
+                game.StartFromTitle(false);
+                yield return new WaitUntil(()=>game.Practice==CombatJourney.Lesson.Stroke);
+                yield return end;
+                if(game.Patrol.Age!=0 || game.Automatic || game.Paused || !game.FirstPerson)
+                    throw new InvalidOperationException("Title did not open manual practice");
+                Debug.Log("Audit title PASS");
+                Application.Quit(0);
+                yield break;
+            }
             target=RenderTexture.GetTemporary(1440,900,24,RenderTextureFormat.ARGB32);
             yield return new WaitUntil(()=>Ready());
             var j=Ready();
@@ -317,7 +336,7 @@ namespace RealmOfInk.Combat.Integration
             {
                 Time.captureFramerate=30;
                 AudioRenderer.Start();
-                yield return Record(j,bolt,spark);
+                yield return Record(j);
                 yield break;
             }
             foreach(bool reflection in new[]{true,false})

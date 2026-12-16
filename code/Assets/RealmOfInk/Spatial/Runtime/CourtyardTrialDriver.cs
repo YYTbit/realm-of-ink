@@ -233,6 +233,7 @@ namespace RealmOfInk.Spatial
             }
             if (bridge && bridge.Drawing)
             {
+                if (DemoWalk) return;
                 bridge.ReadStroke(new Rect(10, 10, Hud.width, 32));
                 if (!bridge.Drawing)
                 {
@@ -243,7 +244,7 @@ namespace RealmOfInk.Spatial
             }
             if (bridge && !run.Complete && !run.Transitioning && (ShowHud
                 ? !CourtyardBridge.OverWater(run.Position.Y) && Input.GetKeyDown(KeyCode.B)
-                : !FreeSketch && PatrolClear && !bridge.Built && Input.GetMouseButtonDown(1)))
+                : !DemoWalk && !FreeSketch && PatrolClear && !bridge.Built && Input.GetMouseButtonDown(1)))
             {
                 sealStub.enabled = false;
                 ConsumedClick=true;

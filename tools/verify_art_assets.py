@@ -41,6 +41,13 @@ def verify_landmarks():
                         heights = [y for x, y, z in red if abs(x - center) < pitch * .48 and
                                    abs(z - (7 + side * 2.027)) < .002]
                         assert heights and max(heights) - min(heights) > .37, (side, column)
+                # Front calligraphy has an elongated vertical on 中 and a low 山.
+                def relief_height(center):
+                    ys = [y for x, y, z in red if abs(x-center)<.374 and abs(z-4.973)<.001]
+                    assert ys, center
+                    return max(ys)-min(ys)
+                assert relief_height(.42) > relief_height(-.45) + .10
+                assert relief_height(-2.16) > .86 and relief_height(2.14) > .78
                 # No solid mesh across the central passage when the separate barrier opens.
                 assert not any(abs(x) < 2.7 and y < 5 for x, y, *_ in points)
             if name == 'Mark':

@@ -2,6 +2,10 @@
 
 ## Unity Windows
 
+[封面菜单](title-screen.jpg) · [计算机学院](intro-school.jpg) · [北门题字](north-inscription.jpg) · [落败重来](defeat.jpg)
+
+[封面原画](../../code/Assets/RealmOfInk/Combat/Resources/RealmTitle.png)使用 OpenAI 图像工具生成。封面菜单截图包含 Unity 绘制的选项和地点。下方的校园与战斗画面来自程序运行。
+
 [两笔闪电](unity-freehand.png) · [横线击中光塔](unity-impact.png) · [五兽同场](unity-pack.png) · [前往康乐园](unity-street.png)
 
 前两张来自 Windows 程序的碰撞回归。镜头先对准金乌，再转向侧塔。高笔迹先接触陨星，低平横线穿过陨星下方，击中光塔。后两张记录飞行和沿灯列抵达河岸的主线演示。

@@ -74,7 +74,10 @@ namespace RealmOfInk.Combat
             {
                 if(f.Finished || Time.timeScale==0) return;
                 Panel(26,24,272,85,Night);
-                Label(44,32,245,$"气血    {f.HP:0} / 100    "+(f.Ward>0?"护体":""),20,Paper);
+                bool critical=f.HP<=f.CampusDamage;
+                if(critical) Panel(26,24,4,85,Vermilion);
+                string status=f.Ward>0?"护体":critical?"危急":"";
+                Label(44,32,245,$"气血    {f.HP:0} / 100    "+status,20,critical?new Color(1,.54f,.38f):Paper);
                 Bar(44,73,232,f.HP/100,Vermilion);
                 Panel(369,24,542,86,Night);
                 string move=f.Attack.Close?"苍龙穿云":f.Second?"天雷":"龙息";

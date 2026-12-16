@@ -56,7 +56,7 @@ if ($Frames) {
         }
     }
     foreach ($stage in '01-Kapok','02-Impact','03-Bridge','04-Hall','05-Dragon','06-PhaseTwo','07-Cleared','08-Flight','09-Fracture','10-Peng') {
-        if (-not ($seen[$stage] -and $seen[$stage+'Eye'])) { throw "Missing paired frames for $stage" }
+        if (-not ($seen[$stage+'-First'] -and $seen[$stage+'-Replay'])) { throw "Missing first-person run and replay frames for $stage" }
     }
     foreach ($label in 'HallReality','HallInk','VolleyCrest','VolleyQuill','VolleyBreath','VolleyThunder') {
         if (-not $seen[$label]) { throw "Missing comparison or volley $label" }

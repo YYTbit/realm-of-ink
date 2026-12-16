@@ -69,7 +69,7 @@ def run(url, browser_path, output, full, native_gpu=False, quality='performance'
                 page.keyboard.press('r')
                 page.wait_for_function('(ink)=>journey.snapshot().ink===ink && !journey.snapshot().transition',arg=ink,timeout=12_000)
 
-        page.get_by_role('button', name='启程入园', exact=True).click()
+        page.get_by_role('button', name='开始游戏', exact=True).click()
         if awakening:
             def eye_view(label):
                 page.keyboard.press('i')
@@ -91,7 +91,7 @@ def run(url, browser_path, output, full, native_gpu=False, quality='performance'
                     page.keyboard.press('n')
                     checks.append('Mouse turns the eye camera on two axes without dragging, and N toggles bob')
                 page.keyboard.press('i')
-                page.wait_for_function('journey.art().fov<60 && journey.art().heroVisible && !journey.art().hands && !journey.art().locked')
+                page.wait_for_function('journey.art().fov===75 && !journey.art().heroVisible && journey.art().hands')
             eye_view('entry')
             page.screenshot(path=output / 'campus.png')
             for j,(x,y) in enumerate([(0,0),(1,0),(0,1),(1,1)]):
@@ -242,7 +242,7 @@ def run(url, browser_path, output, full, native_gpu=False, quality='performance'
             page.screenshot(path=output / 'combat.png')
             if awakening:
                 eye_view('battle')
-                checks.append('First-person eye height, hidden avatar and restored chase camera in exploration, flight and battle')
+                checks.append('First-person eye height, hidden avatar and persistent brush hands in exploration, flight and battle')
             expect(page.get_by_role('button', name='重返试炼', exact=True)).to_be_visible(timeout=55_000)
             page.get_by_role('button', name='重返试炼', exact=True).click()
             assert snapshot()['calibrated'] and snapshot()['losses'] == 1
