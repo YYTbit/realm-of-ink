@@ -7,10 +7,10 @@ namespace RealmOfInk.Combat.Integration
     {
         readonly Transform[] stars=new Transform[SkyRift.Count];
         readonly MeshRenderer[] shells=new MeshRenderer[SkyRift.Count];
-        readonly DragonBurst burst;
         readonly LineRenderer lightning;
         readonly Studio art;
-        readonly Transform root,tree,sun,crow,dial;
+        readonly Transform root,tree,sun,kun,dial,night;
+        public readonly DawnGlass Glass=new();
         public readonly StormView Storm;
         public Vector3 LocalDirection(Camera camera)=>root.InverseTransformDirection(camera.transform.forward);
         public Vector3 Eye(Camera camera)=>root.InverseTransformPoint(camera.transform.position);
@@ -47,7 +47,8 @@ namespace RealmOfInk.Combat.Integration
             badge.SetFloat("_NightSurface",7);
             badge.SetTexture("_Albedo",Resources.Load<Texture2D>("SchoolMark"));
             sign.GetComponent<MeshRenderer>().SetPropertyBlock(badge);
-            var city=art.Model(root,"Guangzhou 2124",12,Vector3.zero);
+            night=Joint(root,"City projections");
+            var city=art.Model(night,"Guangzhou 2124",12,Vector3.zero);
             // Keep all towers inside the storm dome, even at the outer edge of the plaza.
             city.localScale=Vector3.one*.90f;
             city.localPosition=new Vector3(-16,0,0);
@@ -59,7 +60,7 @@ namespace RealmOfInk.Combat.Integration
             Surface(art.Part(root,"070A24",-20,8,0,170,110,170,48),4);
             for(int s=-1;s<=1;s+=2)
             {
-                art.Part(root,s>0?"FF216C":Teal,s*3.68f,.008f,3,.028f,.012f,24);
+                art.Part(night,s>0?"FF216C":Teal,s*3.68f,.008f,3,.028f,.012f,24);
                 for(int i=0;i<4;i++)
                 {
                     var kapok=art.Model(root,"Kapok",34,new Vector3(s*(i==0?7.36f:7.82f),0,2.37f+5.39f*i));
@@ -74,16 +75,13 @@ namespace RealmOfInk.Combat.Integration
                     lamp.localScale=Vector3.one*(.51f+.14f*(i%4));
                 }
             }
-            crow=art.Model(root,"Golden crow",37,new Vector3(0,2.96f,6.43f));
-            crow.localScale=Vector3.one*.79f;
-            Surface(crow,6);
             dial=art.Model(root,"Solar meridian",38,new Vector3(0,2.88f,6.76f));
             dial.localScale=Vector3.one*.84f;
-            art.Model(root,"Bronze lotus",39,Vector3.forward*9.92f);
+            art.Model(night,"Bronze lotus",39,Vector3.forward*9.92f);
             tree=art.Model(root,"Three tiers",13,Vector3.forward*9.92f);
             tree.localScale=new Vector3(1,.762f,1);
             shower=new StarShower(art,root);
-            Storm=new StormView(art,root,shower,audio);
+            Storm=new StormView(art,root,night,shower,audio);
             for(int i=0;i<9;i++)
             {
                 int level=i/3;
@@ -92,7 +90,7 @@ namespace RealmOfInk.Combat.Integration
                 birds[i].localRotation=Quaternion.Euler(0,-a*Mathf.Rad2Deg,0);
             }
             sun=art.Model(tree,"Tenth sun",23,Vector3.up*7.58f);
-            burst=new DragonBurst(art,root);
+            kun=Storm.Models.Kun;
             for(int i=0;i<stars.Length;i++)
             {
                 var star=stars[i]=Joint(root,"Meteor");
@@ -103,20 +101,27 @@ namespace RealmOfInk.Combat.Integration
             lightning=art.Circle(root,Teal,1,.012f,13);
             lightning.loop=false;
         }
-        public void Travel(float dt,SkyRift rift,StormPack pack)=>Storm.Travel(dt,rift,pack,crow,stars);
+        public void Travel(float dt,SkyRift rift,StormPack pack)=>Storm.Travel(dt,rift,pack,kun,stars);
 
         public void Render(SkyRift rift,float time,Vector3 travel,Camera camera,StormPack pack,float transit,Vector3 plaza,bool active)
         {
             if(!root.gameObject.activeSelf) return;
             root.SetPositionAndRotation(plaza,Quaternion.Euler(0,90,0));
             Shader.SetGlobalVector("_CampusBase",new Vector4(plaza.x,plaza.y,plaza.z,1));
+            if(transit>0)
+            {
+                if(transit<2) Glass.Show(camera,transit);
+                night.gameObject.SetActive(false);
+                Shader.SetGlobalFloat("_CampusDay",1);
+            }
             Storm.Tick(pack,travel,transit,Time.deltaTime,camera);
             tree.gameObject.SetActive(pack==null);
-            crow.gameObject.SetActive(pack==null);
+            kun.gameObject.SetActive(pack==null);
             dial.gameObject.SetActive(pack==null);
             float rise=rift.Clear?4*(1-rift.Flash/1.15f):0;
-            crow.localPosition=new Vector3(0,2.96f+rise+.08f*Mathf.Sin(2.3f*time),6.43f);
-            Shader.SetGlobalVector("_KangyuanSolarOrigin",crow.position);
+            kun.localPosition=new Vector3(0,2.96f+rise+.08f*Mathf.Sin(2.3f*time),6.43f);
+            Storm.Models.Swim(time,rise);
+            Shader.SetGlobalVector("_KangyuanSolarOrigin",kun.position);
             dial.localRotation=Quaternion.Euler(0,0,-11*time);
             int hits=(rift.Wave-1)*SkyRift.Count+rift.Broken;
             if(hits<progress) progress=hits;
@@ -153,9 +158,8 @@ namespace RealmOfInk.Combat.Integration
                     lightning.SetPosition(i,p);
                 }
             }
-            var summoningPoint=new Vector3(0,1.5f,8.6f);
-            burst.Show(summoningPoint,rift.Clear && Vector3.Distance(Eye(camera),summoningPoint)>4 ? rift.Flash : 0);
-            if(active || travel.x>-26) Mirror.Draw(camera,shower.Step(Time.deltaTime));
+            var ripple=shower.Step(Time.deltaTime);
+            if(transit==0) Mirror.Draw(camera,ripple);
             else Mirror.Dispose();
         }
     }

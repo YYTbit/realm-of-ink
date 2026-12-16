@@ -73,7 +73,7 @@ namespace RealmOfInk.Combat
                 Bar(127,76+i*25,122,v/100,i==0?Vermilion:i==1?Amber:Aqua);
             }
             Panel(362,24,556,96,Night);
-            Label(362,29,556,"红棉镇灵兽    /    "+(f.Second?"生灵":"镇山"),25,Paper,true);
+            Label(362,29,556,(ExternalSettlement?"盘古    /    ":"红棉镇灵兽    /    ")+(f.Second?"生灵":"镇山"),25,Paper,true);
             Bar(386,73,508,f.Health/Encounter.MaxBoss,Vermilion);
             Label(362,82,556,States[(int)f.State]+"     "+Mathf.CeilToInt(f.Health)+" / 360    ·    "+
                 (f.Second?"火系克制":f.Exposed>0?"石甲已破":"木系破甲"),17,Amber,true);

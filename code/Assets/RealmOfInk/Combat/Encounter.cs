@@ -87,6 +87,14 @@ namespace RealmOfInk.Combat
             return Touch(a + ab * t, r, center, s);
         }
 
+        public bool OnCampus { get; set; }
+        Vector3 Constrain(Vector3 point,float radius)
+        {
+            if(!OnCampus) return Vector3.ClampMagnitude(point,Arena-radius);
+            return new Vector3(Mathf.Clamp(point.x,-10.25f+radius,10.25f-radius),0,
+                               Mathf.Clamp(point.z,-5.6f+radius,6.25f-radius));
+        }
+
         void Pose(Move next)
         {
             if (Action == next) return;
@@ -159,7 +167,7 @@ namespace RealmOfInk.Combat
                     Ascent = .46f;
                     Rooted = 0;
                     Facing = (Boss - Player).normalized;
-                    Player = Vector3.ClampMagnitude(Boss - Facing * 2.35f, Arena - PlayerRadius);
+                    Player = Constrain(Boss - Facing * 2.35f,PlayerRadius);
                     Pose(Move.Idle);
                     Hit(counter ? 44 : 24, Element.Wood, counter ? 5 : 2);
                     if (counter) Spirit = 100;
@@ -190,9 +198,10 @@ namespace RealmOfInk.Combat
             if (axis.sqrMagnitude < 1e-8f) axis = -Facing;
             if (Touch(Player, PlayerRadius, Boss, BossRadius))
                 Player = Boss + axis.normalized * (PlayerRadius + BossRadius);
-            Player = Vector3.ClampMagnitude(Player, Arena - PlayerRadius);
+            Player = Constrain(Player,PlayerRadius);
             if (Touch(Player, PlayerRadius, Boss, BossRadius))
                 Boss = Player - (Player - Boss).normalized * (PlayerRadius + BossRadius);
+            if(OnCampus) Boss=Constrain(Boss,BossRadius);
         }
 
         void Act(Command input)
@@ -240,7 +249,7 @@ namespace RealmOfInk.Combat
             {
                 if (Rooted > 0) dir = Vector3.zero;
                 Pose(dir.sqrMagnitude > .01f ? Move.Run : Move.Idle);
-                Player = Vector3.ClampMagnitude(Player + dir * (5 * Step), Arena - PlayerRadius);
+                Player = Constrain(Player+dir*(5*Step),PlayerRadius);
             }
         }
 
@@ -305,7 +314,7 @@ namespace RealmOfInk.Combat
                     else
                     {
                         float speed = slow > 0 ? 1.4f : 2.9f;
-                        Boss = Vector3.ClampMagnitude(Vector3.MoveTowards(Boss, Player, speed * Step), Arena - BossRadius);
+                        Boss = Constrain(Vector3.MoveTowards(Boss,Player,speed*Step),BossRadius);
                     }
                     break;
                 case Beast.Warn:

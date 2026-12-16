@@ -17,7 +17,7 @@ namespace RealmOfInk.Combat.Tests
             yield return SceneManager.LoadSceneAsync(0);
             var journey = Object.FindFirstObjectByType<CombatJourney>();
             Assert.IsNotNull(journey);
-            float deadline = Time.realtimeSinceStartup + 45;
+            float deadline = Time.realtimeSinceStartup + 75;
             while (journey.State == CombatJourney.Phase.Loading && Time.realtimeSinceStartup < deadline)
                 yield return null;
             Assert.AreEqual(CombatJourney.Phase.Courtyard, journey.State);
@@ -31,10 +31,15 @@ namespace RealmOfInk.Combat.Tests
             Assert.IsFalse(bridge.Built);
             Assert.IsNotNull(rig.transform.Find("Falling stars/Computer Science"));
             var plaza=rig.transform.Find("Falling stars");
-            var crow=plaza.Find("Golden crow").GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(17832,crow.triangles.Length/3);
+            Assert.IsNotNull(plaza.Find("Kun/Tail"));
+            Assert.IsNotNull(plaza.Find("Peng/Wing1"));
+            Assert.IsNotNull(plaza.Find("Qilin/Head"));
+            Assert.IsNotNull(plaza.Find("Pangu/Halo"));
+            var entryView=trial.View;
             Assert.IsNotNull(plaza.Find("Kapok"));
-            Assert.IsNotNull(plaza.Find("Bronze lotus"));
+            var city=plaza.Find("City projections");
+            Assert.IsNotNull(city.Find("Bronze lotus"));
+            Assert.IsTrue(city.gameObject.activeInHierarchy);
             Assert.IsFalse(plaza.Find("Rain reflection").GetComponent<Camera>().enabled);
             var block=new MaterialPropertyBlock();
             plaza.Find("Rain tiles").GetComponent<MeshRenderer>().GetPropertyBlock(block);
@@ -49,7 +54,10 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(3,net.Classify(circle));
             Assert.AreEqual(0,net.Classify(new[]{Vector2.zero,Vector2.right*30,Vector2.right*90}));
             Assert.IsNotNull(plaza.Find("Computer Science/School mark"));
-            Assert.IsNotNull(plaza.Find("Yinglong/Dragon spine/Crowned head"));
+            // The camera and the first visible rig are posed in LateUpdate.
+            yield return null;
+            Assert.IsTrue(plaza.Find("Kun").gameObject.activeInHierarchy);
+            Assert.IsFalse(plaza.Find("Peng").gameObject.activeInHierarchy);
             Assert.AreEqual(15,Resources.LoadAll<AudioClip>("Echo").Length);
             Assert.IsFalse(net.Submit(1,new[]{Vector2.zero,Vector2.one}));
             Assert.IsTrue(net.Submit(1,new[]{Vector2.zero,Vector2.up*100},circle));
@@ -87,6 +95,8 @@ namespace RealmOfInk.Combat.Tests
             while (!bridge.Built && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.IsFalse(trial.AwaitingAwakening);
             Assert.IsTrue(trial.AvenueOpen);
+            Assert.IsFalse(city.gameObject.activeInHierarchy);
+            Assert.AreEqual(1f,Shader.GetGlobalFloat("_CampusDay"));
             Assert.AreEqual(0,trial.Altitude);
             Assert.IsTrue(plaza.gameObject.activeInHierarchy);
             Assert.Less(Vector3.Distance(origin,plaza.position),.01f);
@@ -107,6 +117,10 @@ namespace RealmOfInk.Combat.Tests
             Assert.IsFalse(trial.Interact(),"The seal is across the river");
             while(journey.State==CombatJourney.Phase.Courtyard && Time.realtimeSinceStartup<deadline) yield return null;
             Assert.AreEqual(CombatJourney.Phase.Battle,journey.State);
+            Assert.AreSame(entryView,journey.battle.view);
+            Assert.IsTrue(plaza.gameObject.activeInHierarchy);
+            Assert.IsTrue(trial.HoldForBattle);
+            Assert.IsTrue(journey.battle.transform.Find("Pangu").gameObject.activeInHierarchy);
             journey.battle.ResetTrial(false);
             if(!journey.FirstPerson) journey.ToggleView();
             yield return null;

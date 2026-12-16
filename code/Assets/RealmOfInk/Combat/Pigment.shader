@@ -39,6 +39,7 @@ Shader "RealmOfInk/Combat/Pigment"
             float3 _KangyuanSolarOrigin;
             float4 _StormFlash;
             float4 _CampusBase;
+            float _CampusDay;
             struct Varying { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float depth:TEXCOORD1; float4 pigment:COLOR; float3 world:TEXCOORD2; float4 screen:TEXCOORD3; float2 badge:TEXCOORD4; };
             Varying vert(float3 pos:POSITION, float3 normal:NORMAL,float4 pigment:COLOR)
             {
@@ -65,6 +66,12 @@ Shader "RealmOfInk/Combat/Pigment"
                 v+=dot(v,v.yzx+19.19);
                 return frac((v.x+v.y)*v.z);
             }
+            float mist(float2 p)
+            {
+                float2 cell=floor(p),s=smoothstep(0.,1.,frac(p));
+                return lerp(lerp(rainHash(cell),rainHash(cell+float2(1,0)),s.x),
+                            lerp(rainHash(cell+float2(0,1)),rainHash(cell+1.),s.x),s.y);
+            }
             float rain(float2 p,float t)
             {
                 p.x+=p.y*.09;
@@ -90,6 +97,33 @@ Shader "RealmOfInk/Combat/Pigment"
                     float3 ray=normalize(i.world-GetCameraPositionWS());
                     float2 uv=float2(_CampusBase.z-i.world.z,i.world.x-_CampusBase.x);
                     float3 neon=uv.x<0?float3(.01,.72,1.):float3(1.,.02,.22);
+                    if(_CampusDay>.5 && _NightSurface<6.5)
+                    {
+                        if(_NightSurface>3.5 && _NightSurface<4.5)
+                        {
+                            float2 sky=ray.xz/max(.08,ray.y+.11)*1.2+float2(.015*_Time.y,0);
+                            float cloud=mist(sky)*.57+mist(sky*2.4)*.27+mist(sky*6.8)*.16;
+                            float sun=saturate(dot(ray,normalize(float3(.42,.48,1))));
+                            tone=lerp(float3(1.,.87,.65),float3(.071,.34,.74),smoothstep(-.08,.65,ray.y));
+                            tone=lerp(tone,float3(1.2,1.08,.89),smoothstep(.46,.79,cloud)*smoothstep(.0,.17,ray.y));
+                            tone+=float3(1.1,.83,.48)*(pow(sun,17.)*.5+pow(sun,750.)*3.);
+                        }
+                        else
+                        {
+                            if(_NightSurface>2.5 && _NightSurface<3.5)
+                            {
+                                float3 rock=SAMPLE_TEXTURE2D(_Albedo,sampler_Albedo,uv*.29).rgb;
+                                float shade=mist(uv*.48)*.52+mist(uv*1.28)*.3+mist(uv*2.8)*.18;
+                                tone=rock*lerp(float3(.39,.45,.52),float3(1.42,1.26,1.06),smoothstep(.25,.59,shade+.16*exp(-abs(uv.x))));
+                            }
+                            else if(_NightSurface>.5 && _NightSurface<1.5 && i.pigment.r>i.pigment.g*1.2 && i.pigment.a<.1)
+                                tone=SAMPLE_TEXTURE2D(_Albedo,sampler_Albedo,float2(i.world.x+i.world.z,i.world.y)*.57).rgb*float3(1.3,.84,.68);
+                            else if(_VertexPigment>.5)
+                                tone=SRGBToLinear(i.pigment.rgb)*(.73+.74*saturate(n))+.06*float3(.81,.81,.92);
+                            tone=lerp(tone,float3(.84,.85,.8),.65*smoothstep(13.,74.,i.depth));
+                        }
+                        return half4(tone,1);
+                    }
                     if(_NightSurface>6.5)
                     {
                         float4 mark=SAMPLE_TEXTURE2D(_Albedo,sampler_Albedo,i.badge);

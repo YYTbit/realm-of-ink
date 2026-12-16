@@ -109,7 +109,7 @@ namespace RealmOfInk.Combat
             }
             else
             {
-                float power=Mathf.Clamp01(Mathf.Max(e.Ascent,e.Descent)*4);
+                float power=Mathf.Clamp01(Mathf.Max(e.Altitude,Mathf.Max(e.Ascent,e.Descent))*4);
                 mantle.Pose(Time.time,power);
                 Quaternion shoulder=Quaternion.Euler(step*31-65*power,0,16+power*55);
                 Quaternion hand=Quaternion.Euler(-32,14,0);
