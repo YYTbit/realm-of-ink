@@ -27,10 +27,16 @@ namespace RealmOfInk.Combat
             GUI.Label(new Rect(x,y,w,size+12),text,style);
         }
 
+        float blood=1;
         void Bar(float x,float y,float w,float fraction,Color color)
         {
             Panel(x,y,w,7,new Color(.32f,.35f,.39f));
-            Panel(x,y,w*Mathf.Clamp01(fraction),7,color);
+            if(color==Vermilion && (x==127 || x==44))
+            {
+                blood=Mathf.MoveTowards(Mathf.Max(blood,fraction),fraction,Time.unscaledDeltaTime*.42f);
+                Panel(x,y,w*blood,8,Color.white);
+            }
+            Panel(x,y,w*Mathf.Clamp01(fraction),8,color);
         }
 
         void OnGUI()
@@ -64,6 +70,30 @@ namespace RealmOfInk.Combat
         void DrawFight(float h,float scale)
         {
             var f=Fight;
+            if(ExternalSettlement)
+            {
+                if(f.Finished) return;
+                Panel(26,24,272,85,Night);
+                Label(44,32,245,$"气血    {f.HP:0} / 100    "+(f.Ward>0?"护体":""),20,Paper);
+                Bar(44,73,232,f.HP/100,Vermilion);
+                Panel(369,24,542,86,Night);
+                string move=f.Attack.Close?"苍龙穿云":f.Second?"天雷":"龙息";
+                Label(369,27,542,"水墨之战    /    苍龙     "+(f.Second?"二":"一")+"阶段",22,Paper,true);
+                Bar(391,65,498,f.Health/Encounter.MaxBoss,Amber);
+                string hint=f.State==Beast.Warn?$"{move}将至    {f.Warning-f.Clock:F1} 秒    横移避开":
+                    f.State==Beast.Transform?"苍龙腾云    雷暴将至":f.Blocked?"护体抵挡":$"{f.Health:0} / 360";
+                Label(369,77,542,hint,17,f.State==Beast.Warn?Vermilion:Paper,true);
+                Panel(979,24,273,78,Night);
+                Label(990,29,250,$"距离 {Vector3.Distance(f.Body,f.DragonHead):F0} m",17,Paper,true);
+                var bearing=view.transform.InverseTransformPoint(transform.TransformPoint(f.DragonHead));
+                string turn=bearing.z<0 || Mathf.Abs(bearing.x)>bearing.z*.55f?(bearing.x>0?"向右转":"向左转"):
+                    Mathf.Abs(bearing.y)>bearing.z*.35f?(bearing.y>0?"抬头":"低头"):"正前方";
+                Label(990,61,250,"苍龙    "+turn,17,Amber,true);
+                if(damageTime>0) Label(716,222,175,damage,20,Paper,true);
+                Panel(358,h-64,564,46,Night);
+                Label(358,h-58,564,"左键挥毫    闭环护体    横移闪避    R 原色对照",17,Paper,true);
+                return;
+            }
             Panel(26,24,242,126,Night);
             Label(44,32,211,"山河笔   /   "+Moves[(int)f.Action],21,Paper);
             for(int i=0;i<3;i++)
@@ -73,7 +103,7 @@ namespace RealmOfInk.Combat
                 Bar(127,76+i*25,122,v/100,i==0?Vermilion:i==1?Amber:Aqua);
             }
             Panel(362,24,556,96,Night);
-            Label(362,29,556,(ExternalSettlement?"盘古    /    ":"红棉镇灵兽    /    ")+(f.Second?"生灵":"镇山"),25,Paper,true);
+            Label(362,29,556,(ExternalSettlement?"苍龙    /    ":"红棉镇灵兽    /    ")+(f.Second?"生灵":"镇山"),25,Paper,true);
             Bar(386,73,508,f.Health/Encounter.MaxBoss,Vermilion);
             Label(362,82,556,States[(int)f.State]+"     "+Mathf.CeilToInt(f.Health)+" / 360    ·    "+
                 (f.Second?"火系克制":f.Exposed>0?"石甲已破":"木系破甲"),17,Amber,true);
@@ -88,7 +118,7 @@ namespace RealmOfInk.Combat
                 Label(44,229,215,f.Active?"攻击生效  ·  青圈":f.Invincible?"闪避无敌":"攻击准备或收招  ·  金圈",16,Aqua);
             }
             if(f.State==Beast.Warn && f.Warning-f.Clock<=.34f && f.SurgeCooldown<=0)
-                Label(446,137,388,ExternalSettlement?"按住左键反击":"此刻按 K 逆鳞反击 · 龙气充满",21,Aqua,true);
+                Label(446,137,388,ExternalSettlement?"画闭环命中可护体":"此刻按 K 逆鳞反击 · 龙气充满",21,Aqua,true);
             else if(f.State==Beast.Warn || f.Rooted>0 || f.State==Beast.Transform)
             {
                 Panel(446,133,388,43,Night);
@@ -102,15 +132,6 @@ namespace RealmOfInk.Combat
                 Label(708,225,155,damage,20,Paper,true);
             }
             Panel(0,h-74,1280,74,Night);
-            if(ExternalSettlement)
-            {
-                if(!f.Finished)
-                {
-                    Label(0,h-72,1280,"右键画冲击波    左键近战连击    闭环护体",19,Paper,true);
-                    Label(0,h-40,1280,"WASD 移动    空格上升    C 下降",17,Amber,true);
-                }
-                return;
-            }
             Label(0,h-72,1280,firstPerson?"移动鼠标转头   Alt 光标   N 起伏   左键 轻击   F 蓄力   空格 闪避   I 视角   E 绘画   Z 飞剑   X 结界":"WASD 移动     左键 轻击     按住 F 蓄力     空格 闪避     Q 锁定    I 视角    解锁后右拖     E 绘画     Z 飞剑     X 结界",18,Paper,true);
             string surge=f.SurgeCooldown>0?$"{f.SurgeCooldown:F1}s":"就绪";
             string skill=f.Descent>0?"应龙降世":f.Spirit>=100?"L 应龙降世":$"龙气 {f.Spirit:F0}/100";

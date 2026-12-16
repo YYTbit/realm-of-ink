@@ -7,6 +7,7 @@ namespace RealmOfInk.Spatial
         private Transform follow;
         private float yaw;
         private float eyePitch;
+        public bool Journey { get; set; }
         public bool SchoolView { get; set; }
         bool turnNorth;
         public void FaceAvenue() { turnNorth=true; }
@@ -56,7 +57,7 @@ namespace RealmOfInk.Spatial
 
         public void ReadInput()
         {
-            if (FirstPerson ? Cursor.lockState == CursorLockMode.Locked : Input.GetMouseButton(SchoolView?2:1))
+            if (FirstPerson ? Cursor.lockState == CursorLockMode.Locked : Input.GetMouseButton(SchoolView || Journey?2:1))
                 Turn(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
             if (!FirstPerson) distance = Mathf.Clamp(distance - Input.mouseScrollDelta.y * 0.5f, 3.25f, 8.0f);
         }

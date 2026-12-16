@@ -16,7 +16,7 @@ namespace RealmOfInk.Combat.Integration
         static void Launch()
         {
             var args=Environment.GetCommandLineArgs();
-            if(Application.isEditor || (Array.IndexOf(args,"-graphicsSmoke")<0 && Array.IndexOf(args,"-stormFilm")<0)) return;
+            if(Application.isEditor || (Array.IndexOf(args,"-graphicsSmoke")<0 && Array.IndexOf(args,"-stormFilm")<0 && Array.IndexOf(args,"-inkAudit")<0)) return;
             Application.runInBackground=true;
             var runner=new GameObject("Graphics check");
             DontDestroyOnLoad(runner);
@@ -29,6 +29,12 @@ namespace RealmOfInk.Combat.Integration
             return j && j.State==CombatJourney.Phase.Courtyard ? j : null;
         }
 
+        void OnEnable()=>Application.logMessageReceived+=Abort;
+        void OnDisable()=>Application.logMessageReceived-=Abort;
+        void Abort(string message,string stack,LogType kind)
+        {
+            if(kind==LogType.Exception || kind==LogType.Error) Application.Quit(1);
+        }
         void Update()
         {
             if(Time.realtimeSinceStartup>240) Application.Quit(1);
@@ -88,7 +94,7 @@ namespace RealmOfInk.Combat.Integration
         {
             string folder=Path.Combine(Application.persistentDataPath,"Kangleyuan","StormFilm");
             Directory.CreateDirectory(folder);
-            var rgb=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
+            var rgb=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
             using var file=new BinaryWriter(File.Create(Path.Combine(folder,"mix.f32")));
             float peak=0;
             try
@@ -102,21 +108,18 @@ namespace RealmOfInk.Combat.Integration
                 }
                 for(int i=0;i<1320;i++)
                 {
-                    if(i==7 || i==167 || i==213) journey.DrawForCheck(stroke,spark);
-                    if(i>=37 && i<47) orbit.Turn(-1.04f,-.55f);
+                    if(i==7) journey.DrawForCheck(stroke,spark);
+                    if(i>=37 && i<47) orbit.Turn(-1.07f,-.58f);
                     if(i==52) journey.DrawForCheck(new[]{Vector2.left*100,Vector2.right*100});
                     if(i==110) journey.DrawForCheck(loop);
-                    if(i>=87 && i<97) orbit.Turn(1.04f,.55f);
-                    if(i==245) journey.StartDemo();
+                    if(i>=87 && i<97) orbit.Turn(1.07f,.58f);
+                    if(i==139) journey.StartDemo();
                     yield return end;
-                    RenderView();
-                    var previous=RenderTexture.active;
-                    RenderTexture.active=target;
-                    rgb.ReadPixels(new Rect(0,0,target.width,target.height),0,0,false);
-                    RenderTexture.active=previous;
+                    rgb.ReadPixels(new Rect(0,0,rgb.width,rgb.height),0,0,false);
                     File.WriteAllBytes(Path.Combine(folder,$"{i:D4}.jpg"),rgb.EncodeToJPG(93));
                     peak=Mathf.Max(peak,MixFrame(file));
                 }
+                Debug.Log($"Storm ending {journey.State}");
                 Debug.Log($"Storm film samples={AudioSettings.outputSampleRate} peak={peak:F4}");
             }
             finally
@@ -127,12 +130,79 @@ namespace RealmOfInk.Combat.Integration
             Application.Quit(peak>.001f?0:1);
         }
 
+        void ScreenFrame(string name)
+        {
+            string folder=Path.Combine(Application.persistentDataPath,"Kangleyuan");
+            Directory.CreateDirectory(folder);
+            var frame=ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(folder,name+".png"),frame.EncodeToPNG());
+            Destroy(frame);
+        }
+
+        IEnumerator Audit(CombatJourney j)
+        {
+            Time.captureFramerate=30;
+            var trial=FindFirstObjectByType<CourtyardTrialDriver>();
+            var start=trial.PlayerAnchor.position;
+            float rise=0,push=0;
+            int hits=0,life=100;
+            bool saved=false;
+            for(int k=0;k<600 && !j.Patrol.Failed;k++)
+            {
+                yield return end;
+                if(j.Patrol.Life<life)
+                {
+                    life=j.Patrol.Life;
+                    hits++;
+                    Debug.Log($"Audit hit {hits} hp={life}");
+                }
+                Vector3 motion=trial.PlayerAnchor.position-start;
+                rise=Mathf.Max(rise,motion.y);
+                push=Mathf.Max(push,Vector3.ProjectOnPlane(motion,Vector3.up).magnitude);
+                if(!saved && life<100 && rise>2.9f && push>3.4f)
+                {
+                    ScreenFrame("Health");
+                    saved=true;
+                }
+            }
+            if(!saved || rise<3.1f || push<4.7f || !j.Patrol.Failed || life!=0 || hits!=5)
+                throw new InvalidOperationException($"Idle damage failed hit={hits} rise={rise} push={push} hp={life}");
+            yield return end;
+            ScreenFrame("Lost");
+            j.RestartJourney();
+            for(int frame=0;frame<240 && j.State==CombatJourney.Phase.Loading;frame++) yield return null;
+            trial=FindFirstObjectByType<CourtyardTrialDriver>();
+            if(j.State!=CombatJourney.Phase.Courtyard || !trial.AwaitingAwakening || j.Patrol.Life!=100 || j.Patrol.North)
+                throw new InvalidOperationException("Restart must return to the school");
+            yield return end;
+            ScreenFrame("Retry");
+            var hand=trial.View.transform.Find("First person/Brush hand");
+            var idle=hand.localPosition;
+            for(int k=0;k<40;k++)
+            {
+                float t=k/39f;
+                j.StrokeSample(new Vector2((.25f+t*.48f)*Screen.width,(.42f-.16f*Mathf.Sin(t*6.1f))*Screen.height));
+                yield return end;
+            }
+            ScreenFrame("Brush");
+            var change=(idle-hand.localPosition).magnitude;
+            j.EndSample();
+            if(idle.x<=0 || change<.08f || j.Patrol.Life!=100) throw new InvalidOperationException("Retry or right-hand animation");
+            Debug.Log($"Audit PASS hp=0->100 rise={rise:F2} push={push:F2} handDelta={change:F2}");
+            Application.Quit(0);
+        }
+
         IEnumerator Start()
         {
             target=RenderTexture.GetTemporary(1440,900,24,RenderTextureFormat.ARGB32);
             yield return new WaitUntil(()=>Ready());
             var j=Ready();
             if(!j.FirstPerson) throw new InvalidOperationException("Expected first-person entry");
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-inkAudit")>=0)
+            {
+                yield return Audit(j);
+                yield break;
+            }
             var bolt=new[]{new Vector2(0,0),new Vector2(-96,120),new Vector2(-12,104),new Vector2(-124,262)};
             var spark=new[]{new Vector2(-12,104),new Vector2(63,121),new Vector2(43,147)};
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-stormFilm")>=0)
@@ -162,34 +232,61 @@ namespace RealmOfInk.Combat.Integration
             j.Reflection=true;
             Time.captureFramerate=30;
             AudioRenderer.Start();
-            if(!j.DrawForCheck(bolt,spark)) throw new InvalidOperationException("Stroke was dropped");
-            float elapsedInk=0,peak=0;
-            while(elapsedInk<.27f)
+            var orbit=FindFirstObjectByType<OrbitCamera>();
+            float peak=0;
+            IEnumerator Wait(int count,int impacts=99)
             {
-                yield return end;
-                RenderView();
-                peak=Mathf.Max(peak,MixFrame(null));
-                elapsedInk+=Time.unscaledDeltaTime;
+                for(int k=0;k<count && j.Impacts<impacts;k++){ yield return end; peak=Mathf.Max(peak,MixFrame(null)); }
             }
-            if(j.InkTriangles!=90 || j.Fragments!=0 || j.Impacts!=0) throw new InvalidOperationException("Premature impact or invalid mesh");
+            orbit.Turn(10.94f,7.88f);
+            yield return end;
+            var shortStroke=new[]{Vector2.left*36,Vector2.right*36};
+            if(!j.DrawForCheck(shortStroke)) throw new InvalidOperationException("Small brush");
+            yield return Wait(25,1);
+            yield return Frame("WallAim");
+            Debug.Log($"Graphics wall aim={orbit.transform.position} {orbit.transform.forward} dt={Time.deltaTime}");
+            yield return Wait(62,1);
+            if(j.LastTarget!=28 || !j.Intact) throw new InvalidOperationException($"Small wall target={j.LastTarget} intact={j.Intact}");
+            float small=j.Diameter;
+
+            yield return Wait(5);
+            yield return Frame("LightBurst");
+            yield return Wait(25);
+            orbit.Turn(-28.94f,-2.68f);
+            yield return end;
+            var circle=new Vector2[57];
+            for(int k=0;k<circle.Length;k++)
+            {
+                float u=k*Mathf.PI/28;
+                circle[k]=new Vector2(Mathf.Cos(u),Mathf.Sin(u))*(144+6*Mathf.Sin(9*u));
+            }
+            if(!j.DrawForCheck(circle)) throw new InvalidOperationException("Large brush");
+            yield return Wait(11);
+            yield return Frame("InkRing");
+            yield return Wait(85,2);
+            if(j.LastTarget!=28 || j.Impacts!=2 || !j.Intact || j.Diameter<=2*small)
+                throw new InvalidOperationException($"Large wall target={j.LastTarget} intact={j.Intact} small={small} large={j.Diameter}");
+            Debug.Log($"Graphics wall small={small:F2} large={j.Diameter:F2} intact={j.Intact}");
+            yield return Wait(9);
+            yield return Frame("HeavyBurst");
+            yield return Wait(45);
+            yield return Frame("WallAfter");
+            orbit.Turn(18f,-5.2f);
+            yield return end;
+            if(!j.DrawForCheck(bolt,spark)) throw new InvalidOperationException("Stroke was dropped");
+            yield return Wait(8);
+            if(j.InkTriangles<40 || !j.Intact || j.Impacts!=2) throw new InvalidOperationException("Premature impact or invalid mesh");
             yield return Frame("Freehand");
-            for(int k=0;k<20;k++) { yield return end; peak=Mathf.Max(peak,MixFrame(null)); }
-            if(j.LastTarget!=5 || j.Impacts!=1 || j.Fragments!=0) throw new InvalidOperationException($"Expected Kun, hit {j.LastTarget}");
-            FindFirstObjectByType<OrbitCamera>().Turn(-9.3f,0);
-            yield return end;
-            if(!j.DrawForCheck(bolt,spark)) throw new InvalidOperationException("Second stroke dropped");
-            for(int k=0;k<32 && j.Impacts<2;k++) { yield return end; peak=Mathf.Max(peak,MixFrame(null)); }
-            if(j.Impacts!=2 || j.LastTarget<6 || j.LastTarget>=12 || j.Fragments!=0)
-                throw new InvalidOperationException($"Expected foreground meteor, hit {j.LastTarget}");
-            for(int k=0;k<13;k++) { yield return end; MixFrame(null); }
-            FindFirstObjectByType<OrbitCamera>().Turn(-1.1f,-5.5f);
-            yield return end;
             int meshCount=j.InkTriangles;
-            if(!j.DrawForCheck(new[]{Vector2.left*100,Vector2.right*100})) throw new InvalidOperationException("Third stroke dropped");
-            for(int k=0;k<42 && j.Impacts<3;k++) { yield return end; peak=Mathf.Max(peak,MixFrame(null)); }
+            yield return Wait(27,3);
+            if(j.LastTarget!=2 || j.Impacts!=3 || !j.Intact) throw new InvalidOperationException($"Expected Kapok, hit {j.LastTarget}");
+            orbit.Turn(-10.7f,-5.78f);
+            yield return end;
+            if(!j.DrawForCheck(new[]{Vector2.left*100,Vector2.right*100})) throw new InvalidOperationException("Tower stroke dropped");
+            yield return Wait(42,4);
             AudioRenderer.Stop();
-            if(j.Impacts!=3 || j.Fragments!=6 || j.InkTriangles!=18) throw new InvalidOperationException($"Expected one floor, hit {j.LastTarget} detached={j.Fragments}");
-            Debug.Log($"Graphics sketch triangles={meshCount} detached={j.Fragments} audioPeak={peak:F4}");
+            if(j.Impacts!=4 || j.LastTarget<12 || j.LastTarget>=28 || !j.Intact || j.InkTriangles<48) throw new InvalidOperationException($"Expected one floor, hit {j.LastTarget} intact={j.Intact}");
+            Debug.Log($"Graphics sketch triangles={meshCount} intact={j.Intact} audioPeak={peak:F4}");
             for(int k=0;k<6;k++) yield return end;
             yield return Frame("Impact");
             Time.captureFramerate=0;
@@ -235,6 +332,28 @@ namespace RealmOfInk.Combat.Integration
                 }
             }
             if(!valid) throw new InvalidOperationException("Missing shadow depth");
+            var exhibit=FindFirstObjectByType<CampusExhibit>();
+            exhibit.Compare(true);
+            yield return Frame("HallPhong");
+            var light=FindFirstObjectByType<RealmOfInk.Lighting.PhongLightController>();
+            light.shadingMode=RealmOfInk.Lighting.PhongLightController.ShadingMode.Gouraud;
+            yield return Frame("HallGouraud");
+            FindFirstObjectByType<RealmOfInk.Shadow.CustomShadowMap>().BypassSampling=true;
+            yield return Frame("HallNoShadow");
+            foreach(var lab in new[]{"GeometryLab","InkLab","CombatLab","LightingLab","MainGame"})
+            {
+                nav.Go(lab);
+                yield return new WaitUntil(()=>SceneManager.GetActiveScene().name==lab);
+                yield return null;
+                yield return null;
+                if(Camera.allCamerasCount==0) throw new InvalidOperationException("Missing camera in "+lab);
+                yield return Frame(lab);
+                if(lab=="GeometryLab")
+                {
+                    FindFirstObjectByType<RealmOfInk.Geometry.GeometryLabSwitcher>().ShowView(6);
+                    yield return Frame("HallMesh");
+                }
+            }
             nav.Go("CombatJourney");
             yield return new WaitUntil(()=>Ready());
             yield return null;

@@ -11,6 +11,9 @@ namespace RealmOfInk.Combat.Integration
         Vector3 last;
         float step,weight,near,fov,lean,nod;
         bool free,ownsLock;
+        SigilReader ink;
+        float reach;
+        public void Pen(SigilReader reader)=>ink=reader;
         public bool Bob { get; private set; }=true;
         public EyeView(Studio studio) { art=studio; }
 
@@ -41,8 +44,8 @@ namespace RealmOfInk.Combat.Integration
                 if(root) Object.Destroy(root.gameObject);
                 lens=view;
                 root=Studio.Joint(view.transform,"First person");
-                left=art.Model(root,"Seal hand",31,Vector3.zero);
                 right=art.Model(root,"Brush hand",32,Vector3.zero);
+                left=art.Model(root,"Seal hand",31,Vector3.zero);
                 seal=art.Model(root,"Solar seal",33,Vector3.zero);
                 root.gameObject.SetActive(false);
             }
@@ -60,7 +63,7 @@ namespace RealmOfInk.Combat.Integration
             if(Input.GetKeyDown(KeyCode.N)) Bob=!Bob;
             if(Input.GetKeyDown(KeyCode.LeftAlt)||Input.GetKeyDown(KeyCode.RightAlt)) free=!free;
             if(Input.GetKeyDown(KeyCode.Escape)) free=true;
-            if(Input.GetMouseButtonDown(1)) free=false;
+            if(Input.GetMouseButtonDown(0)) free=false;
             if(!manual || free || !Application.isFocused || Application.isBatchMode) Release();
             else if(!ownsLock || Cursor.lockState!=CursorLockMode.Locked)
             {
@@ -79,7 +82,7 @@ namespace RealmOfInk.Combat.Integration
             nod=Mathf.Lerp(nod,ownsLock?Mathf.Clamp(-Input.GetAxisRaw("Mouse Y")*.3f,-1,1):0,response);
             float sway=Mathf.Sin(step)*weight,bounce=Mathf.Sin(step*2)*weight;
             if(Bob) view.transform.position+=Vector3.up*(.036f*bounce);
-            float cast=Mathf.Clamp01(flash*4+(fight==null?0:(fight.Descent+fight.Ascent)*3));
+            float cast=ink.Throw;
             float swing=fight!=null && fight.Swing?Mathf.Sin(Mathf.PI*fight.Motion/fight.Duration):0;
             float charge=fight?.Action==Move.Charge?Mathf.Min(1,fight.Motion*2):0;
             float magic=Mathf.Max(cast,Mathf.Max(charge,fight?.Ward>0 ? .45f : 0));
@@ -87,8 +90,32 @@ namespace RealmOfInk.Combat.Integration
             root.localScale=new Vector3(Mathf.Min(1,view.aspect/.98f),1,1);
             left.localPosition=new Vector3(-.267f+.014f*sway+.054f*magic-.03f*lean,-.217f+h+.018f*sway+.103f*magic,.475f-.026f*sway+.066f*magic);
             left.localRotation=Quaternion.Euler(-16-magic*34,30+lean*7,-14+6*sway);
+            reach=Mathf.MoveTowards(reach,Input.GetMouseButton(1)?1:0,Time.deltaTime*7);
+            left.localPosition+=new Vector3(.105f,.043f,.158f)*reach;
             right.localPosition=new Vector3(.314f+.013f*sway-.19f*swing-.04f*cast-.03f*lean,-.208f+h-.019f*sway+.052f*cast+.086f*swing+.04f*charge,.487f+.028f*sway+.13f*swing-.046f*charge);
             right.localRotation=Quaternion.Euler(13+26*swing+10*cast,1,12+3*sway+48*swing-17*charge-9*lean);
+            if(ink.Drawing)
+            {
+                var nib=ink.Nib;
+                var point=view.ViewportToWorldPoint(new Vector3(nib.x,nib.y,.69f));
+                var dir=ink.Tangent;
+                right.localRotation=Quaternion.Euler(26+dir.y*11,9,32+dir.x*17);
+                right.position=point-right.TransformVector(Vector3.up*.3976f);
+            }
+            else if(cast>0)
+            {
+                float push=Mathf.Sin(cast*Mathf.PI);
+                right.localPosition+=new Vector3(-.146f,.05f,.203f)*push;
+                right.localRotation*=Quaternion.Euler(49*push,0,27*push);
+            }
+            if(flash>0)
+            {
+                float recoil=Mathf.Sin((1-flash)*Mathf.PI)*flash;
+                view.fieldOfView=75+recoil*19;
+                left.localPosition+=new Vector3(-.06f,.17f,-.05f)*recoil;
+                right.localRotation*=Quaternion.Euler(-57*recoil,0,43*recoil);
+            }
+            else view.fieldOfView=75;
             seal.gameObject.SetActive(magic>.01f || swing>.01f);
             seal.localPosition=left.localPosition+new Vector3(.041f,.148f,.13f);
             seal.localRotation=Quaternion.Euler(0,0,Time.time*149);

@@ -32,11 +32,15 @@ namespace RealmOfInk.Spatial
         public Vector3 Plaza=>schoolOrigin-Vector3.up*.9f;
         public Vector3 SchoolTravel=>Quaternion.Inverse(East)*(playerStub.position-schoolOrigin);
         public bool AvenueOpen { get; private set; }
-        public bool DemoFlight { get; set; }
+        public bool DemoWalk { get; set; }
         public bool FreeSketch { get; set; }
         public float Altitude { get; private set; }
-        public bool Flying { get; private set; }
-        float heightTarget;
+        RealmOfInk.Shared.LaunchArc launch;
+        public void Repel(Vector3 away,float distance,float height)
+        {
+            var dir=Vector3.ProjectOnPlane(away,Vector3.up);
+            launch.Begin(dir.sqrMagnitude<.001f?-rig.Forward:dir,distance,height);
+        }
         public bool PatrolClear { get; set; }=true;
         public bool HoldForBattle { get; private set; }
         public bool ConsumedClick { get; private set; }
@@ -46,18 +50,6 @@ namespace RealmOfInk.Spatial
             rig.enabled=false;
         }
 
-        public void Lift(float meters)
-        {
-            heightTarget=Mathf.Clamp(heightTarget+meters,0,7.5f);
-            Flying=heightTarget>0;
-        }
-
-        public void ToggleFlight()
-        {
-            if(ShowHud && !AwaitingAwakening) return;
-            Flying=!Flying;
-            heightTarget=Flying?3:0;
-        }
         public void OpenAvenue()
         {
             if(AvenueOpen) return;
@@ -195,7 +187,7 @@ namespace RealmOfInk.Spatial
         {
             if (bridge) bridge.ClearBridge();
             run = new CourtyardFlow();
-            if (bridge) run.HasFooting = (x,z)=> (!ShowHud && Altitude>=.55f) || bridge.HasFooting(x,z);
+            if (bridge) run.HasFooting = (x,z)=> bridge.HasFooting(x,z);
             run.WorldChanged += world => WorldChanged?.Invoke(Convert(world));
             run.GateOpened += () => GateOpened?.Invoke("courtyard-gate");
             picker.SetPlane(Vector3.zero, Vector3.up);
@@ -205,6 +197,7 @@ namespace RealmOfInk.Spatial
             SyncSteadyWorldVisual(force: true);
             schoolOrigin = playerStub.position-Vector3.forward*AvenueLength;
             if(AwaitingAwakening) playerStub.position=schoolOrigin;
+            rig.Journey=!ShowHud;
             rig.Bind(playerStub);
         }
 
@@ -212,24 +205,20 @@ namespace RealmOfInk.Spatial
         {
             ConsumedClick=false;
             if(HoldForBattle) return;
-            if(!ShowHud && !(bridge && bridge.Drawing))
-            {
-                float frame=Mathf.Min(Time.deltaTime,.06f);
-                if(!DemoFlight) Lift(frame*5*((Input.GetKey(KeyCode.Space)?1:0)-(Input.GetKey(KeyCode.C)?1:0)));
-                bool overWater=!AwaitingAwakening && bridge && !bridge.HasFooting(run.Position.X,run.Position.Y);
-                Altitude=Mathf.MoveTowards(Altitude,Mathf.Max(heightTarget,overWater?.55f:0),frame*6.5f);
-            }
+            float recoilDt=Mathf.Min(.06f,Time.deltaTime);
+            Vector3 push=launch.Step(recoilDt);
+            Altitude=launch.Height;
             if (AwaitingAwakening)
             {
-                if(!FreeSketch && !DemoFlight && !Input.GetMouseButton(1) && !Input.GetMouseButtonUp(1)) rig.ReadInput();
+                if(!FreeSketch && !DemoWalk && !Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0)) rig.ReadInput();
                 float dt=Mathf.Min(Time.deltaTime,.06f);
                 Vector3 heading=rig.Forward;
                 var move=heading*Input.GetAxisRaw("Vertical")+Vector3.Cross(Vector3.up,heading)*Input.GetAxisRaw("Horizontal");
-                if(DemoFlight) move=AvenueOpen?Vector3.forward:Vector3.zero;
-                float speed=(Flying?7:4)*(Input.GetKey(KeyCode.LeftShift)?1.48f:1);
-                var offset=playerStub.position-schoolOrigin+Vector3.ClampMagnitude(move,1)*speed*dt;
-                offset.x=Mathf.Clamp(offset.x,-5,3);
-                offset.z=Mathf.Clamp(offset.z,-5,AvenueOpen?AvenueLength:5);
+                if(DemoWalk) move=AvenueOpen?new Vector3(Mathf.Clamp(-playerStub.position.x*2,-1,1),0,1):Vector3.zero;
+                float speed=DemoWalk?7:Input.GetKey(KeyCode.LeftShift)?9:6.4f;
+                var offset=playerStub.position-schoolOrigin+push+Vector3.ClampMagnitude(move,1)*speed*dt;
+                offset.x=Mathf.Clamp(offset.x,-13,7.26f);
+                offset.z=Mathf.Clamp(offset.z,-13,AvenueOpen?AvenueLength:13);
                 offset.y=Altitude;
                 playerStub.position=schoolOrigin+offset;
                 if(AvenueOpen && offset.z>=AvenueLength)
@@ -253,7 +242,7 @@ namespace RealmOfInk.Spatial
             }
             if (bridge && !run.Complete && !run.Transitioning && (ShowHud
                 ? !CourtyardBridge.OverWater(run.Position.Y) && Input.GetKeyDown(KeyCode.B)
-                : !FreeSketch && PatrolClear && !bridge.Built && Input.GetMouseButtonDown(0)))
+                : !FreeSketch && PatrolClear && !bridge.Built && Input.GetMouseButtonDown(1)))
             {
                 sealStub.enabled = false;
                 ConsumedClick=true;
@@ -261,9 +250,9 @@ namespace RealmOfInk.Spatial
                 return;
             }
             if (!sealStub.enabled) sealStub.enabled = true;
-            if (!run.Complete && (ShowHud || (!FreeSketch && !Input.GetMouseButton(1) && !Input.GetMouseButtonUp(1)))) rig.ReadInput();
+            if (!run.Complete && (ShowHud || (!FreeSketch && !Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0)))) rig.ReadInput();
             bool reachedBank = !bridge || run.Position.Y >= CourtyardBridge.FarBank + 0.2f;
-            if (!ShowHud && !FreeSketch && reachedBank && Input.GetMouseButtonDown(0)) ConsumedClick=Interact();
+            if (!ShowHud && !FreeSketch && reachedBank && Input.GetMouseButtonDown(1)) ConsumedClick=Interact();
             if (ShowHud && reachedBank && Input.GetKeyDown(KeyCode.E)) run.TryActivate(CourtyardFlow.Seal);
             Vector2 pixel = Input.mousePosition;
             if (ShowHud && reachedBank && Input.GetMouseButtonDown(0)
@@ -276,7 +265,8 @@ namespace RealmOfInk.Spatial
             float vertical = Input.GetAxisRaw("Vertical");
             Vector3 worldDirection = rig.Forward * vertical + Vector3.Cross(Vector3.up, rig.Forward) * horizontal;
             if (worldDirection.sqrMagnitude > 1) worldDirection.Normalize();
-            worldDirection *= (Flying?7:Input.GetKey(KeyCode.LeftShift) ? 8f : 3.9f) * Mathf.Min(Time.deltaTime, 0.06f);
+            worldDirection *= (Input.GetKey(KeyCode.LeftShift)?9f:ShowHud?3.9f:6.4f) * Mathf.Min(Time.deltaTime, 0.06f);
+            worldDirection+=push;
             run.Move(new N.Vector2(worldDirection.x, worldDirection.z) / campusScale);
             bool updateVisual = run.Transitioning;
             run.Tick(Time.deltaTime);
@@ -311,7 +301,7 @@ namespace RealmOfInk.Spatial
         private void ApplyState()
         {
             float surface = bridge ? bridge.Surface(run.Position.X, run.Position.Y) : 0f;
-            playerStub.position = new Vector3(run.Position.X * campusScale, Mathf.Max(surface,Altitude) + 0.9f, run.Position.Y * campusScale);
+            playerStub.position = new Vector3(run.Position.X * campusScale, surface+Altitude + 0.9f, run.Position.Y * campusScale);
             gateStub.SetActive(!run.GateOpen);
             sealStub.GetPropertyBlock(sealProperties);
             sealProperties.SetColor("_BaseColor", run.SealActive ? new Color(0.21f, 0.53f, 0.44f) : new Color(0.94f, 0.69f, 0.31f));
@@ -328,13 +318,13 @@ namespace RealmOfInk.Spatial
             if (run.Complete) return "庭院试炼完成！";
             if (run.Transitioning) return "正在切换画境…";
             if (bridge && bridge.Drawing) return bridge.Hint;
-            if(!ShowHud && bridge && !bridge.Built) return "左键展开两岸图，右键把两枚金环连成桥";
+            if(!ShowHud && bridge && !bridge.Built) return "右键展开两岸图，左键把两枚金环连成桥";
             if (bridge && Altitude<.55f && CourtyardBridge.OverWater(run.Position.Y)) return "沿木桥过河，走到对岸后可重新绘制";
             if (bridge && !string.IsNullOrEmpty(bridge.Hint) && Time.time < bridge.HintUntil) return bridge.Hint;
             if(!ShowHud)
             {
-                if(bridge && run.Position.Y<CourtyardBridge.NearBank) return "过桥或飞往对岸，找到院门";
-                if(!run.GateOpen) return run.NearSeal?"左键激活机关并开门":"走近金色机关";
+                if(bridge && run.Position.Y<CourtyardBridge.NearBank) return "沿桥走到对岸，找到院门";
+                if(!run.GateOpen) return run.NearSeal?"右键激活机关并开门":"走近金色机关";
                 return "穿过院门，前往怀士堂";
             }
             if (bridge && !bridge.Built) return "按 B 俯视河面，画一座桥";

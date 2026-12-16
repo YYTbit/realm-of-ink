@@ -11,7 +11,7 @@ Shader "RealmOfInk/Enamel"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
-            float4 _StormFlash;
+            float4 _StormFlash,_ElementFlare;
             struct V { float4 pos:SV_POSITION; float3 normal:TEXCOORD0; float3 world:TEXCOORD1; float4 color:COLOR; };
             V vert(float3 p:POSITION,float3 n:NORMAL,float4 c:COLOR)
             {
@@ -37,7 +37,7 @@ Shader "RealmOfInk/Enamel"
                 tone+=rim*lerp(float3(.04,.64,1),float3(1,.38,.1),saturate(n.z+.5));
                 tone+=i.color.a*(2.4+.72*sin(i.world.y*6-_Time.y*5))*albedo;
                 float3 d=_StormFlash.xyz-i.world;
-                tone+=_StormFlash.w*float3(.35,.58,.88)*exp(-dot(d,d)*.24);
+                tone+=_StormFlash.w*_ElementFlare.rgb*exp(-dot(d,d)*.24);
                 return half4(tone,1);
             }
             ENDHLSL

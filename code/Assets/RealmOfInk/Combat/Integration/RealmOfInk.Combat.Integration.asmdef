@@ -1,4 +1,4 @@
 {
   "name": "RealmOfInk.Combat.Integration",
-  "references": ["RealmOfInk.Combat","RealmOfInk.Shared","RealmOfInk.Spatial","RealmOfInk.SpaceMath","RealmOfInk.Geometry", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"]
+  "references": ["RealmOfInk.Combat","RealmOfInk.Shared","RealmOfInk.Spatial","RealmOfInk.SpaceMath","RealmOfInk.Geometry","RealmOfInk.Lighting","RealmOfInk.NPR","RealmOfInk.Shadow", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"]
 }

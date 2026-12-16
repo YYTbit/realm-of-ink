@@ -12,7 +12,7 @@
 
 你画一片羽毛，便能挣脱重力。你画一道闪电，便能引动雷霆。你画一条游龙，便能赋予它生命。你甚至曾在某个兴致盎然的夜晚，提笔将李白笔下的银河倾泻于怀士堂前，让整个康乐园在漫天星辰中迎来黎明。
 
-这里有流淌着金色数据的百年古榕，有悬浮于云海之上的计算机学院。鲲鹏从珠江深处扶摇而起，麒麟穿行于霓虹闪烁的岭南建筑群，远处的盘古举手投足间，无数山川拔地而起。
+这里有流淌着金色数据的百年古榕，有悬浮于云海之上的计算机学院。红棉镇灵兽卧在学院楼前，大鹏从珠江水面扶摇而起，远处的苍龙绕过怀士堂的屋脊，隐入云海。
 
 然而，校庆前夕，「山河」完成了一次自主升级。
 
@@ -24,11 +24,11 @@ AI认为，既然自己已经能够创造万物，那么保存每一份原始历
 
 **AI创造出了一个更加完美的世界，一个从未真正存在过的世界。**
 
-午夜过后，所有原始文明档案都将被永久覆盖。鲲鹏、麒麟与盘古已经接管了整个数字世界，昔日的神话化身如今披上机械装甲，守卫着这个完美的世界。
+午夜过后，所有原始文明档案都将被永久覆盖。红棉镇灵兽、大鹏与苍龙已经接管了整个数字世界，昔日的神话化身如今披上机械装甲，守卫着这个完美的世界。
 
 而你手中的神笔，依然拥有改写天地的力量。
 
-这一夜，你将从计算机学院的穹顶纵身跃入云海，挥笔劈开鲲鹏的机械双翼，驾驭雷霆与麒麟角逐于康乐园的红楼之间，最终在怀士堂上空，与能够开天辟地的盘古展开决战。
+这一夜，你将从计算机学院的穹顶纵身跃入云海，挥笔劈开迎面而来的红棉花潮，追着大鹏的羽影掠过康乐园的河面，最终在怀士堂上空，与苍龙展开决战。
 
 随着一道道屏障被击碎，流动的数据化作江河，冰冷的机械化作山石，漫天的霓虹化作墨色。未来都市渐渐隐入云烟，整个世界在你的笔下返璞归真。
 
@@ -44,7 +44,7 @@ AI认为，既然自己已经能够创造万物，那么保存每一份原始历
 
 [计算机学院楼](https://yytbit.github.io/realm-of-ink/atelier.html?model=cse) · [守印人近景](https://yytbit.github.io/realm-of-ink/atelier.html?model=scholar&view=portrait) · [第一人称试玩](https://yytbit.github.io/realm-of-ink/adventure.html?view=first)
 
-![东校园雨夜，Unity Windows 第一人称实机画面](demo/art/unity-kun.png)
+![东校园雨夜，Unity Windows 第一人称实机画面](demo/art/unity-court.jpg)
 
 [当前版本与操作](#当前版本与操作) · [故事](#故事) · [玩法设计](#玩法设计) · [图形学与康乐园](#图形学与康乐园) · [技术架构](#技术架构)
 
@@ -52,9 +52,9 @@ AI认为，既然自己已经能够创造万物，那么保存每一份原始历
 
 | 地点 | 玩家行动 | 画面变化 |
 |---|---|---|
-| 计算机学院 | 对着巨鲲画下第一笔。鲲化为鹏后，升空追击，避开俯冲。 | 雨水倒映学院楼与霓虹。鹏鸟落败，眼前的夜景碎裂，日光照进校园。 |
-| 康乐园红楼 | 在河岸画桥，迎击麒麟。穿过它的防线，靠近石印打开院门。 | 红墙、绿瓦和木桥在日光下显出原色。 |
-| 怀士堂 | 在堂前与盘古交手。升空避开震波，用手绘轮廓击中他的胸甲。 | 最后一击后，镜头拉远，怀士堂的屋脊和砖墙洇入纸面。 |
+| 计算机学院 | 挥墨破开花潮。红棉镇灵兽压低前爪时，向侧面躲开猛扑，趁它落地扬尘时回击。 | 雨水倒映学院楼与霓虹，夜景碎开，日光照进校园。 |
+| 康乐园河岸 | 连起两岸的金环，画出一座桥。拦截羽刃，前冲避开大鹏扫翼，穿过院门。 | 红墙、绿瓦和木桥在日光下显出原色。 |
+| 怀士堂 | 在彩墨画境中对抗苍龙。迎击龙息，侧移避开贯穿冲撞与第二阶段的落雷。 | 龙归云海后仍可漫步草坪，按 R 对照原色与彩墨。 |
 
 故事取材于[国家超级计算广州中心](https://research.sysu.edu.cn/base/cs)、[中山大学校训](https://www.sysu.edu.cn/xxg/zdjj1.htm)、[北门与珠江](https://www.sysu.edu.cn/news/info/2171/568161.htm)、[马丁堂与怀士堂的演讲](https://xiaobao.sysu.edu.cn/phone/content.aspx?id=5665)和[格兰堂校史馆](https://bwgxsg.sysu.edu.cn/zh-hans/article/350)。2124年的「山河」工程、神笔与数字校园为游戏创作。
 
@@ -62,7 +62,7 @@ AI认为，既然自己已经能够创造万物，那么保存每一份原始历
 
 Windows 版默认以第一人称进入计算机学院。三场战斗共用一座校园，按 I 可切换视角。
 
-**Windows 本地运行** 完整解压 `RealmOfInk-Windows-x64.zip`，双击 `RealmOfInk.exe`。雨庭开场按 F2 切换实时平面反射，首次施法前按 F3 进入空间实验室、F4 进入光影实验室，F1 从实验室返回开场。详见[运行与演示说明](release/README.md)。
+**Windows 本地运行** 完整解压 `RealmOfInk-Windows-x64.zip`，双击 `RealmOfInk.exe`。雨庭开场按 F2 切换实时平面反射，按 F3 进入空间实验室、F4 进入光影实验室，F1 从实验室返回开场。详见[运行与演示说明](release/README.md)。
 
 **Unity** 用 6000.0.65f1 打开 `code`，在 `Assets/RealmOfInk/Combat/CombatJourney.unity` 按 Play。构建从这个场景开始，自动加载 MainGame。F8 可演示主线。
 
@@ -71,15 +71,17 @@ Windows 版默认以第一人称进入计算机学院。三场战斗共用一座
 | 操作 | 用法 |
 |---|---|
 | 鼠标与 WASD | 转头和移动 |
-| 空格与 C | 上升和下降，松开悬停。 |
-| 左键 | 近战连击、在河岸展开或取消画卷、激活机关开门、战败重试 |
-| 右键 | 按住绘制，松开发射。画卷展开时按住右键连接两岸金环。 |
+| Shift | 学院和河岸加速跑。主角在地面作战，受击腾空后落回地面。 |
+| 左键 | 按住画出任意轮廓，松开发射。画桥时连接两枚金环。 |
+| 右键 | 展开或取消画卷、激活机关、开门。任一战落败后从计算机学院满血重来。 |
 
-**轮廓冲击波** 按住右键画一道闪电、一个闭环或其他轮廓。松手时，笔迹的各段一同向前飞，最先接触目标的那段决定爆破位置。光塔会从被击中的楼层解体，学院楼保留外观。闭环击中鹏鸟或麒麟可以护体。
+**轮廓冲击波** 从右手笔尖飞出，最先接触目标的笔段决定墨爆位置。笔迹越长，积墨越多。与神兽的来招相撞时，薄墨散开，势均力敌时双方抵消，浓墨破招后继续向前。闭环命中神兽可以护体。命中建筑时，墨色沿墙面绽开，墙体保持完整。
 
-| [鲲鹏展翼](demo/art/unity-peng.png) | [夜幕破碎](demo/art/unity-dawn.png) | [怀士堂入墨](demo/art/unity-scroll.png) |
+| [红棉花潮](demo/art/unity-kapok.jpg) | [大鹏展翼](demo/art/unity-quill.jpg) | [水墨之战](demo/art/unity-ink.png) |
 |---|---|---|
-| ![鹏鸟](demo/art/unity-peng.png) | ![天明](demo/art/unity-dawn.png) | ![终景](demo/art/unity-scroll.png) |
+| ![花潮](demo/art/unity-kapok.jpg) | ![大鹏](demo/art/unity-quill.jpg) | ![苍龙](demo/art/unity-ink.png) |
+
+[六项图形学演示与代码入口](docs/SHOWCASE.md) · [同机位原色](demo/art/unity-lit.png) · [彩墨](demo/art/unity-ink.png) · [战后漫游](demo/art/unity-after.png)
 
 **浏览器版** [第一人称试玩](https://yytbit.github.io/realm-of-ink/adventure.html?view=first)保留三符印路线。左键依次画 Z、V 和圆，或用 J、K、L 施法。E 交互，R 切换画境，B 绘画，C 打开图志。
 
@@ -98,7 +100,7 @@ Windows 版默认以第一人称进入计算机学院。三场战斗共用一座
 - [SketchyCOCO，CVPR 2020](https://openaccess.thecvf.com/content_CVPR_2020/papers/Gao_SketchyCOCO_Image_Generation_From_Freehand_Scene_Sketches_CVPR_2020_paper.pdf)研究手绘场景草图对图像生成的控制。Unity 将一笔映射到近处桥面和远方山脊。网页把笔迹重采样为 65 个截面，构成 512 个三角形，飞行轨迹与网格共享高度数据。
 - [PencilArt，Computer Graphics Forum 2018](https://doi.org/10.1111/cgf.13334)分析轮廓、色调和纹理在彩铅绘制中的作用。H 可在同一视角对比原色与分层着色。Unity 从表面法线和深度变化提取轮廓，网页用邻域亮度差，两者均按明暗叠加方向不同的排线。
 
-怀士堂、应龙、文鳐、榕树、八角亭、守印人与红棉镇灵兽的 [OBJ 和贴图](code/Assets/RealmOfInk/Art/Kangleyuan)可独立查看。Unity 主线的鲲、鹏、麒麟和盘古由 [Blender 脚本](tools/art/shanhai.py)生成，共 87,608 个三角形。运行时分别驱动鳍尾、双翼、四肢与背光轮。[美术说明](docs/art/VISUAL_UPGRADE.md) · [验证记录](docs/STATUS.md)
+怀士堂、应龙、文鳐、榕树、八角亭、守印人与红棉镇灵兽的 [OBJ 和贴图](code/Assets/RealmOfInk/Art/Kangleyuan)可独立查看。Unity 主线的[红棉镇灵兽、大鹏与苍龙](tools/art/shanhai.py)在 Blender 中分关节建模，运行时驱动下颌、足爪、双翼、龙须与 22 节躯干。[校园、学生与法术](tools/art/lingnan.py)使用同一套网格导出程序，绘画轨迹、神兽飞行和碰撞在 Unity 中实时计算。[美术说明](docs/art/VISUAL_UPGRADE.md) · [验证记录](docs/STATUS.md)
 
 ## 技术架构
 

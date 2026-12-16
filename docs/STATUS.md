@@ -1,6 +1,16 @@
 # 当前状态
 
-## Windows 三场战斗
+## Windows 校园三战与图形学实验
+
+2026-12-16，Unity 6000.0.65f1，Windows x64。计算机学院、河岸、怀士堂分别由红棉镇灵兽、大鹏、苍龙镇守。玩家从地面发射手绘墨迹，近战方向在起手时锁定。战败从计算机学院重来。[运行操作](../release/README.md) · [六项演示](SHOWCASE.md)
+
+- 通过本地构建、122 项 EditMode、6 项 PlayMode 和 54 项独立空间数学测试。联合光影实验使用相机实际渲染目标验证深度图与地面阴影。主线接入建筑和植被两类水墨配置。
+- 在本机解压并逐文件比较 SHA-256。从解压目录启动，第三战战败后重回学院，再通关、重新游历、再次通关。记录 30 张实机帧，包括[同机位原色](../demo/art/unity-lit.png)、[彩墨](../demo/art/unity-ink.png)与[战后画面](../demo/art/unity-after.png)。
+- 独立程序的图形回归覆盖七个实验场景、反射开关、怀士堂网格、Gouraud 与 Phong、阴影采样和音频输出。相同墙面的短笔和长笔产生 2.29 米与 7.46 米直径的墨爆，建筑保持完整。
+- 玩家静止时红棉兽五次命中，气血依次为 80、60、40、20、0，重开恢复至 100。单次腾空峰值 3.20 米。该记录用于验证受击逻辑，玩家胜负统计由独立的手动试玩产生。
+- 通过 [Blender](../tools/art/shanhai.py) 导出红棉镇灵兽 55,556 个三角形、大鹏 42,176 个、苍龙 46,308 个，以及 49 帧关节旋转采样。[校园与招式](../tools/art/lingnan.py)另含冲击波、红棉花潮、羽刃、龙息、雷电和散墨网格。
+
+## 历史记录 · 鲲鹏、麒麟与盘古版本
 
 2026-12-16，Unity 6000.0.65f1，Windows x64。主线从计算机学院经康乐园院门抵达怀士堂。鲲与鹏属于同一场战斗，麒麟和盘古分别在桥头与堂前出现。三场战斗共用校园相机，第一人称与第三人称可切换。
 
@@ -73,7 +83,7 @@
 | Gouraud shading | 03 | 同模型切换与对照素材已合入 | 指定版本 Unity 中与 05 联合回归 |
 | Phong shading | 03 | 逐片元着色与对照素材已合入 | 指定版本 Unity 中与 05 联合回归 |
 | Texture mapping | 04、03 | 04 已提交底图与宣纸纹理采样原型 | InkLab 与主场景联调 |
-| Shadow | 05、03 | 12/15 新增直接光合成、动态遮挡物注册及联合场景生成器。运行时 C# 独立编译、网页深度与接收点验证通过 | [接入与运行](../code/Assets/RealmOfInk/Shadow/README.md)和[网页验证](VERIFICATION.md)。Unity Editor 编译通过，阴影专项场景和 03 与 MainGame 联调待验收 |
+| Shadow | 05、03 | 12/16 完成[深度图、Bias、PCF 和性能对照](../demo/shadow/README.md)。新增 F4 实验室控件与光向同步，运行时 C# 独立编译通过 | [复现及操作](../code/Assets/RealmOfInk/Shadow/README.md)。已有 Windows 联合场景深度读回记录。新控件、方向同步和 MainGame 接入待 Unity 实测 |
 | Model import | 02 | 山河笔 OBJ/MTL 已导入 | GeometryLab 4，[实体](../demo/geometry/brush.png) |
 | Mesh viewing | 02 | 运行时网格统计和叠加显示 | GeometryLab 5，[线框](../demo/geometry/wire.png)、[顶点](../demo/geometry/vertices.png)、[法线](../demo/geometry/normals.png) |
 | 完整关卡 | 全模块 | CombatJourney 已接通手绘桥、双世界与战斗；网页五章流程通过键鼠回归 | Unity Windows 独立构建、全量编辑器测试和主线自动回归通过 |

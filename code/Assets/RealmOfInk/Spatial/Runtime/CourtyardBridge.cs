@@ -53,10 +53,11 @@ namespace RealmOfInk.Spatial
         }
 
         int button;
+        bool journey;
         public void Begin(bool rightButton=false)
         {
             if (Drawing) return;
-            button=rightButton?1:0;
+            journey=rightButton;button=0;
             Drawing = true;
             pads.SetActive(true);
             rig.enabled = false;
@@ -65,12 +66,12 @@ namespace RealmOfInk.Spatial
             savedRotation = camera.rotation;
             camera.SetPositionAndRotation(new Vector3(0, 7.5f, -3.825f) * scale, Quaternion.Euler(90, 0, 0));
             if (bridge.Root) bridge.Root.SetActive(false);
-            Hint = rightButton?"按住右键连接两岸金环，松手成桥    左键取消":"按住左键连接两岸金环，松手成桥  ·  Esc 取消";
+            Hint = rightButton?"按住左键连接两岸金环，松手成桥    右键取消":"按住左键连接两岸金环，松手成桥  ·  Esc 取消";
         }
 
         public void ReadStroke(Rect hud)
         {
-            if (Input.GetKeyDown(KeyCode.Escape) || (button==1?Input.GetMouseButtonDown(0):Input.GetKeyDown(KeyCode.B)))
+            if (Input.GetKeyDown(KeyCode.Escape) || (journey?Input.GetMouseButtonDown(1):Input.GetKeyDown(KeyCode.B)))
             {
                 Cancel();
                 return;

@@ -12,12 +12,18 @@ namespace RealmOfInk.Combat.Integration
         }
 
         readonly Network net=JsonUtility.FromJson<Network>(Resources.Load<TextAsset>("KangyuanSigil").text);
-        readonly List<Vector2> stroke=new();
+        readonly List<Vector2> stroke=new(),knots=new(),preview=new();
+        public float Charge { get; private set; }
+        float storedInk;
         public float Confidence { get; private set; }
         public int Wave { get; private set; }
-        public string Feedback { get; private set; }="对准金乌或光塔，按住右键画出冲击波";
+        public string Feedback { get; private set; }="对准红棉兽或光塔，按住左键画出冲击波";
         public bool Multi { get; private set; }
         public bool Drawing=>stroke.Count>0;
+        public Vector2 Nib=>Drawing?new Vector2(stroke[^1].x/Screen.width,1-stroke[^1].y/Screen.height):Vector2.one*.5f;
+        public Vector2 Tangent=>preview.Count>1?(preview[^1]-preview[^2]).normalized:Vector2.up;
+        float released=-1;
+        public float Throw=>Mathf.Clamp01(1-(Time.time-released)/.34f);
         public bool Cast { get; private set; }
         public bool Closed { get; private set; }
         public int Lines=>Paths.Count;
@@ -26,7 +32,7 @@ namespace RealmOfInk.Combat.Integration
 
         public void Reset()
         {
-            draft.Clear();stroke.Clear();Multi=false;Cast=false;Wave=0;
+            draft.Clear();stroke.Clear();preview.Clear();storedInk=0;Multi=false;Cast=false;Wave=0;
         }
 
         public void ReadInput(int current)
@@ -36,42 +42,65 @@ namespace RealmOfInk.Combat.Integration
             if(Input.GetKeyDown(KeyCode.Tab))
             {
                 Multi=!Multi;
-                draft.Clear();stroke.Clear();
-                Feedback=Multi?"右键画多笔    退格撤销    左键施放    Tab 退出":"自由单笔    /    松开右键施放";
+                draft.Clear();stroke.Clear();preview.Clear();storedInk=0;
+                Feedback=Multi?"左键画多笔    退格撤销    右键施放    Tab 退出":"自由单笔    /    松开左键施放";
             }
-            if(Multi && Input.GetKeyDown(KeyCode.Backspace) && draft.Count>0) draft.RemoveAt(draft.Count-1);
+            if(Multi && Input.GetKeyDown(KeyCode.Backspace) && draft.Count>0)
+            {
+                storedInk-=BrushCurve.Length(draft[^1]);
+                draft.RemoveAt(draft.Count-1);
+            }
             Vector2 pixel=Input.mousePosition;
             pixel.y=Screen.height-pixel.y;
-            if(Input.GetMouseButtonDown(1)) stroke.Clear();
+            if(Input.GetMouseButtonDown(0)) { stroke.Clear(); preview.Clear(); }
             if(Cursor.lockState==CursorLockMode.Locked && stroke.Count>0)
                 pixel=stroke[^1]+10*new Vector2(Input.GetAxisRaw("Mouse X"),-Input.GetAxisRaw("Mouse Y"));
-            if((Input.GetMouseButton(1)||Input.GetMouseButtonUp(1)) && stroke.Count<2048 &&
-               (stroke.Count==0 || (pixel-stroke[^1]).sqrMagnitude>3)) stroke.Add(pixel);
-            if(Input.GetMouseButtonUp(1))
+            if((Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)) && stroke.Count<2048 &&
+               (stroke.Count==0 || (pixel-stroke[^1]).sqrMagnitude>3))
+            {
+                pixel.x=Mathf.Clamp(pixel.x,0,Screen.width);
+                pixel.y=Mathf.Clamp(pixel.y,0,Screen.height);
+                Sample(pixel);
+            }
+            if(Input.GetMouseButtonUp(0))
             {
                 if(stroke.Count>=2 && draft.Count<12)
                 {
-                    var reduced=new List<Vector2>();
-                    LineUtility.Simplify(stroke,1.6f,reduced);
-                    if(reduced.Count>=2) draft.Add(reduced.ToArray());
+                    if(preview.Count>=2)
+                    {
+                        draft.Add(preview.ToArray());
+                        storedInk+=BrushCurve.Length(preview);
+                    }
                 }
-                stroke.Clear();
-                if(Multi) Feedback=$"已画 {draft.Count}/12 笔    退格撤销    左键施放    Tab 退出";
+                stroke.Clear();preview.Clear();
+                if(Multi) Feedback=$"已画 {draft.Count}/12 笔    退格撤销    右键施放    Tab 退出";
                 else Release(current);
             }
-            if(Multi && Input.GetMouseButtonDown(0)) Release(current);
+            if(Multi && Input.GetMouseButtonDown(1)) Release(current);
+        }
+
+        internal void Sample(Vector2 pixel)
+        {
+            stroke.Add(pixel);
+            BrushCurve.Fit(stroke,Screen.height,knots,preview);
         }
 
         public bool Submit(int current,params Vector2[][] paths)
         {
             draft.Clear();
-            foreach(var path in paths) if(path!=null && path.Length>=2 && draft.Count<12) draft.Add(path);
+            foreach(var path in paths)
+            {
+                if(path==null || path.Length<2 || draft.Count>=12) continue;
+                BrushCurve.Fit(new List<Vector2>(path),Screen.height,knots,preview);
+                if(preview.Count>=2) draft.Add(preview.ToArray());
+            }
+            preview.Clear();
             return Release(current);
         }
 
         bool Release(int current)
         {
-            Cast=Closed=false;
+            Cast=Closed=false; storedInk=0;
             float length=0;
             foreach(var path in draft)
             {
@@ -86,11 +115,13 @@ namespace RealmOfInk.Combat.Integration
             }
             int decision=draft.Count==1?Classify(draft[0]):0;
             Paths.Clear();Paths.AddRange(draft);draft.Clear();
+            Charge=BrushCurve.Charge(length,Screen.height);
+            released=Time.time;
             Cast=true;
             Wave=current;
             Feedback=decision>0?$"AI 识印    {new[]{"","引雷","展翼","补日"}[decision]}    {Confidence:P0}":
                 $"自由造物    {Lines} 笔    "+(Closed?"回环护体":"轮廓冲击");
-            if(Multi) Feedback+="    左键施放    Tab 退出";
+            if(Multi) Feedback+="    右键施放    Tab 退出";
             return true;
         }
 
@@ -98,20 +129,47 @@ namespace RealmOfInk.Combat.Integration
         {
             var matrix=GUI.matrix;
             var color=GUI.color;
-            void Trace(IReadOnlyList<Vector2> path)
+            float charge=BrushCurve.Charge(storedInk+BrushCurve.Length(preview),Screen.height);
+            float width=(12+charge*21)*Mathf.Clamp(Screen.height/900f,.65f,2.2f);
+            void Trace(IReadOnlyList<Vector2> path,int layer)
             {
+                if(path.Count<2) return;
+                bool ring=path[0]==path[^1];
+                float total=BrushCurve.Length(path),length=0;
                 for(int i=1;i<path.Count;i++)
                 {
                     var d=path[i]-path[i-1];
+                    float len=d.magnitude;
+                    float w=width*BrushCurve.Pressure((length+len*.5f)/Mathf.Max(total,1),ring);
+                    length+=len;
                     GUI.matrix=matrix;
                     GUIUtility.RotateAroundPivot(Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg,path[i-1]);
-                    GUI.DrawTexture(new Rect(path[i-1].x,path[i-1].y-2,d.magnitude,4),Texture2D.whiteTexture);
+                    void Band(float size,float offset,Color tint)
+                    {
+                        var area=new Rect(path[i-1].x-size*.5f,path[i-1].y+offset-size*.5f,len+size,size);
+                        GUI.DrawTexture(area,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,tint,0,size*.5f);
+                    }
+                    if(layer==0) Band(w+3,0,new Color(.94f,.77f,.44f,.86f));
+                    if(layer==1) Band(w,0,new Color(.009f,.011f,.016f,.98f));
+                    if(layer==2) Band(w*.048f,-w*.32f,new Color(.96f,.85f,.59f,.6f));
                 }
             }
-            GUI.color=new Color(1,.75f,.26f);
-            foreach(var path in draft) Trace(path);
-            GUI.color=new Color(.26f,1,.96f);
-            Trace(stroke);
+            GUI.color=Color.white;
+            for(int layer=0;layer<3;layer++)
+            {
+                foreach(var path in draft) Trace(path,layer);
+                Trace(preview,layer);
+            }
+            GUI.matrix=matrix;
+            if(preview.Count>0 || draft.Count>0)
+            {
+                var bar=new Rect(Screen.width*.42f,Screen.height*.82f,Screen.width*.16f,5);
+                GUI.color=new Color(.02f,.06f,.1f,.8f);
+                GUI.DrawTexture(bar,Texture2D.whiteTexture);
+                bar.width*=charge;
+                GUI.color=Color.Lerp(new Color(.13f,.96f,.97f),new Color(1,.64f,.08f),charge);
+                GUI.DrawTexture(bar,Texture2D.whiteTexture);
+            }
             GUI.color=color;
             GUI.matrix=matrix;
         }

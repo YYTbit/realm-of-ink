@@ -36,9 +36,9 @@ namespace RealmOfInk.Combat.Integration
                 float h=12+Mathf.Abs(t-.5f)*22+Mathf.Sin(22*t)*2+Mathf.Sin(t*61);
                 h+=Mathf.Clamp(offset/Mathf.Max(.01f,weight),-1.5f,1.5f)*5;
                 float x=(t-.5f)*124;
-                v[3*i]=new Vector3(x,-2,43);
-                v[3*i+1]=new Vector3(x,h*.6f,50+Mathf.Sin(t*17)*4);
-                v[3*i+2]=new Vector3(x,h,56+Mathf.Sin(t*27)*2);
+                v[3*i]=new Vector3(x,-2,77);
+                v[3*i+1]=new Vector3(x,h*.6f,85+Mathf.Sin(t*17)*4);
+                v[3*i+2]=new Vector3(x,h,93+Mathf.Sin(t*27)*2);
                 if(i==n) continue;
                 for(int j=0;j<2;j++)
                 {

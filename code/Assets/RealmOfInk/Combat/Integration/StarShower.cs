@@ -10,6 +10,7 @@ namespace RealmOfInk.Combat.Integration
         readonly float[] elapsed=new float[SkyRift.Count];
         readonly Transform parent;
         int latest=-1;
+        readonly float[] power=new float[SkyRift.Count];
 
         public StarShower(Studio art,Transform root)
         {
@@ -27,9 +28,9 @@ namespace RealmOfInk.Combat.Integration
             }
         }
 
-        public void Emit(int index,Vector3 position)
+        public void Emit(int index,Vector3 position,float charge)
         {
-            latest=index;
+            latest=index;power[index]=charge;
             elapsed[index]=0;
             origin[index]=position;
         }
@@ -44,16 +45,16 @@ namespace RealmOfInk.Combat.Integration
                 {
                     var shard=shards[i,j];
                     float a=j*2.399963f+i;
-                    float size=.021f+.006f*(j%6);
-                    float v=(j%9)*.77f-1.8f;
-                    float speed=Mathf.Sqrt(v*v+28*origin[i].y);
+                    float size=(.021f+.006f*(j%6))*(.63f+1.65f*power[i]);
+                    float v=((j%9)*.77f-1.8f)*(.46f+1.56f*power[i]);
+                    float speed=Mathf.Sqrt(v*v+28*Mathf.Max(0,origin[i].y));
                     float landing=(v+speed)/14;
                     float bounce=age-landing;
                     float h=bounce<0?origin[i].y+age*(v-7*age):bounce*(.32f*speed-7*bounce);
-                    bool visible=h>0 && age<2;
+                    bool visible=h>0 && age<2 && j<9+35*power[i];
                     if(shard.gameObject.activeSelf!=visible) shard.gameObject.SetActive(visible);
                     if(!visible) continue;
-                    float r=age*(1.2f+.56f*(j%8));
+                    float r=age*(1.2f+.56f*(j%8))*(.48f+1.52f*power[i]);
                     shard.localPosition=new Vector3(origin[i].x+r*Mathf.Cos(a),h,origin[i].z+r*Mathf.Sin(a));
                     shard.localScale=new Vector3(1,3,1)*(size*(1-age*.5f));
                     shard.localRotation=Quaternion.Euler(age*540,j*39,age*390+j*61);

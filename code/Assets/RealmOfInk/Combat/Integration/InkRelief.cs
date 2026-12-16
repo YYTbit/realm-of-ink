@@ -15,7 +15,9 @@ namespace RealmOfInk.Combat.Integration
         readonly List<int> triangles=new();
         Vector3 step,forward;
         Bounds swept;
-        float travelled,earliest;
+        float travelled,earliest,span,radius;
+        public float Charge { get; private set; }
+        public Vector3 Direction=>forward;
         public int Target { get; private set; }
         public int Lines { get; private set; }
         public bool Closed { get; private set; }
@@ -42,7 +44,10 @@ namespace RealmOfInk.Combat.Integration
             Vector2 lo=paths[0][0],hi=lo;
             foreach(var path in paths) foreach(var p in path){lo=Vector2.Min(lo,p);hi=Vector2.Max(hi,p);}
             var center=(lo+hi)*.5f;
-            float scale=2.35f/Mathf.Max(1,hi.x-lo.x,hi.y-lo.y);
+            Charge=reader.Charge;
+            span=1.56f+3.12f*Charge;
+            radius=.139f+.29f*Charge;
+            float scale=span/Mathf.Max(1,hi.x-lo.x,hi.y-lo.y);
             edges.Clear();vertices.Clear();uv.Clear();triangles.Clear();
             foreach(var path in paths) Trace(path,center,scale,facing);
             mesh.Clear();
@@ -59,35 +64,38 @@ namespace RealmOfInk.Combat.Integration
 
         void Trace(Vector2[] path,Vector2 center,float scale,Quaternion facing)
         {
-            const int sides=8,stride=sides+2;
-            Vector3 last=default;
-            float length=0;
+            const int stride=4;
+            Vector3 previous=default;
+            float total=BrushCurve.Length(path),length=0;
+            bool loop=path[0]==path[^1] && path.Length>3;
             for(int i=0;i<path.Length;i++)
             {
+                if(i>0) length+=Vector2.Distance(path[i-1],path[i]);
                 Vector2 p=(path[i]-center)*scale;
                 var at=new Vector3(p.x,-p.y,0);
-                var t=path[Mathf.Min(i+1,path.Length-1)]-path[Mathf.Max(i-1,0)];
-                var normal=t.sqrMagnitude<.001f?Vector3.up:new Vector3(t.y,t.x,0).normalized;
-                float radius=.032f+.021f*Mathf.Sin(Mathf.PI*i/(path.Length-1));
+                var a=path[i>0?i-1:loop?path.Length-2:0];
+                var b=path[i+1<path.Length?i+1:loop?1:i];
+                Vector2 t=(path[i]-a).normalized+(b-path[i]).normalized;
+                if(t.sqrMagnitude<.001f) t=b-path[i];
+                var normal=new Vector3(t.y,t.x,0).normalized;
+                float w=radius*BrushCurve.Pressure(length/Mathf.Max(total,.01f),loop);
                 int first=vertices.Count;
-                for(int j=0;j<sides;j++)
-                {
-                    float a=j*Mathf.PI*2/sides;
-                    vertices.Add(at+radius*(Mathf.Cos(a)*normal+Mathf.Sin(a)*Vector3.forward));
-                    uv.Add(new Vector2(0,-1));
-                    if(i>0) Quad(first+j,first+(j+1)%sides,stride);
-                }
                 if(i>0)
                 {
-                    edges.Add((facing*last,facing*at));
-                    length+=Vector3.Distance(last,at);
-                    Quad(first+sides,first+sides+1,stride);
+                    edges.Add((facing*previous,facing*at));
+                    Quad(first,first+1,stride);
+                    Quad(first+2,first+3,stride);
                 }
+                float s=length*scale;
                 vertices.Add(at);
-                vertices.Add(at*1.035f-Vector3.forward*.86f);
-                uv.Add(new Vector2(length,0));
-                uv.Add(new Vector2(length,1));
-                last=at;
+                vertices.Add(at*(1.09f+.034f*Mathf.Sin(3*s))-Vector3.forward*(.92f+2.16f*Charge));
+                uv.Add(new Vector2(s,0));
+                uv.Add(new Vector2(s,1));
+                vertices.Add(at-normal*w);
+                vertices.Add(at+normal*w);
+                uv.Add(new Vector2(s,2));
+                uv.Add(new Vector2(s,4));
+                previous=at;
             }
         }
 
@@ -102,16 +110,26 @@ namespace RealmOfInk.Combat.Integration
             earliest=2;
             Target=-1;
             // Let the complete outline appear in front of the brush before cruising.
-            float distance=Mathf.Min(48-travelled,dt*(travelled<2.6f?15:11));
+            float distance=Mathf.Min(92-travelled,dt*(travelled<3.2f?14:travelled<10?19:42));
             step=forward*distance;
             travelled+=distance;
             swept=new Bounds(root.localPosition+step*.5f,
-                new Vector3(Mathf.Abs(step.x),Mathf.Abs(step.y),Mathf.Abs(step.z))+Vector3.one*3.6f);
+                new Vector3(Mathf.Abs(step.x),Mathf.Abs(step.y),Mathf.Abs(step.z))+Vector3.one*(1.42f*span+.3f));
+        }
+
+        public bool Threatens(Vector3 center)
+        {
+            var ahead=Vector3.Dot(center-root.localPosition,forward);
+            if(ahead<3.6f || ahead>10.5f) return false;
+            var box=new Bounds(center,Vector3.one*(2.6f+2*radius));
+            foreach(var edge in edges)
+                if(StrokeSweep.Contact(root.localPosition+edge.a,root.localPosition+edge.b,forward*11,box,Vector3.zero,out _,out _)) return true;
+            return false;
         }
 
         public void Check(int id,Bounds box,Vector3 drift=default)
         {
-            box.Expand(.104f);
+            box.Expand(2*radius);
             var broad=box;
             broad.Encapsulate(new Bounds(box.center+drift,box.size));
             if(!swept.Intersects(broad)) return;
@@ -126,11 +144,39 @@ namespace RealmOfInk.Combat.Integration
             }
         }
 
+        public bool Overlaps(Bounds bounds)=>swept.Intersects(bounds);
+
+        public void CheckFace(int id,Vector3 a,Vector3 b,Vector3 c)
+        {
+            Vector3 pos=root.localPosition;
+            foreach(var edge in edges)
+            {
+                if(!StrokeSweep.Triangle(pos+edge.a,pos+edge.b,step,a,b,c,out float t,out var p) || t>=earliest) continue;
+                earliest=t;
+                Target=id;
+                Contact=p;
+            }
+        }
+
+        public void Intercept(SkyAttack attack,StormView stage)
+        {
+            int oldTarget=Target;
+            float oldTime=earliest;
+            var oldPoint=Contact;
+            attack.Intercept(this,stage);
+            if(Target>=100 && attack.Pierced)
+            {
+                Target=oldTarget;
+                earliest=oldTime;
+                Contact=oldPoint;
+            }
+        }
+
         public void FinishStep()
         {
             front.enabled=travelled>1.6f;
             root.localPosition+=step*Mathf.Min(1,earliest);
-            if(Target>=0 || travelled>=48) Stop();
+            if(Target>=0 || travelled>=92) Stop();
         }
 
         public void Stop()=>root.gameObject.SetActive(false);

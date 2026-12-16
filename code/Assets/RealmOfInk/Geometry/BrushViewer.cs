@@ -14,20 +14,22 @@ namespace RealmOfInk.Geometry
         private Vector3 lastMouse;
         private const float Fit = 0.41f;
 
-        public void Initialize(Camera camera)
+        private bool hall;
+
+        public void Initialize(Camera camera,System.Func<Transform,Transform> make=null)
         {
             lens = camera;
             lens.orthographic = true;
             pivot = new GameObject("Brush pivot").transform;
             pivot.SetParent(transform, false);
-            var source = Resources.Load<GameObject>("GeometryLab/brush-study");
-            var model = Instantiate(source, pivot);
+            hall=make!=null;
+            var model=hall?make(pivot).gameObject:Instantiate(Resources.Load<GameObject>("GeometryLab/brush-study"),pivot);
             var filter = model.GetComponentInChildren<MeshFilter>();
             var mesh = filter.sharedMesh;
             var renderer = filter.GetComponent<MeshRenderer>();
             model.transform.position -= renderer.bounds.center;
             var slots = renderer.sharedMaterials;
-            for (int i = 0; i < slots.Length; i++)
+            for (int i = 0; !hall && i < slots.Length; i++)
             {
                 var original = slots[i];
                 var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
@@ -43,6 +45,12 @@ namespace RealmOfInk.Geometry
             var vertices = mesh.vertices;
             var directions = mesh.normals;
             var triangles = mesh.triangles;
+            if(hall)
+            {
+                // Keep source vertex positions, pivot and scale the complete inspection rig.
+                pivot.localScale=Vector3.one*(.66f/mesh.bounds.size.x);
+                inspecting=true;
+            }
             stats = $"Vertices {vertices.Length}    Triangles {triangles.Length / 3}    Submeshes {mesh.subMeshCount}    UV {mesh.uv.Length}";
             var wire = new List<Vector3>();
             var markers = new List<Vector3>();
@@ -61,7 +69,7 @@ namespace RealmOfInk.Geometry
             {
                 var p = vertices[i] + directions[i] * 0.00035f;
                 rays.Add(p);
-                rays.Add(p + directions[i] * 0.009f);
+                rays.Add(p + directions[i] * (hall?.24f:.009f));
                 foreach (var axis in axes)
                 {
                     markers.Add(p - axis * 0.001f);
@@ -72,13 +80,14 @@ namespace RealmOfInk.Geometry
             points = Overlay(filter.transform, "Vertices", markers, new Color(1, 0.78f, 0.2f));
             normals = Overlay(filter.transform, "Normals", rays, new Color(1, 0.42f, 0.32f));
             ResetView();
+            if(hall) {edges.SetActive(false);points.SetActive(false);normals.SetActive(false);}
         }
 
         private GameObject Overlay(Transform parent, string label, List<Vector3> data, Color color)
         {
             var obj = new GameObject(label);
             obj.transform.SetParent(parent, false);
-            var mesh = new Mesh { name = label };
+            var mesh = new Mesh { name = label, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(data);
             var indices = new int[data.Count];
             for (int i = 0; i < indices.Length; i++) indices[i] = i;
@@ -111,7 +120,7 @@ namespace RealmOfInk.Geometry
 
         private void ResetView()
         {
-            pivot.localRotation = Quaternion.Euler(0, 0, -49);
+            pivot.localRotation = hall?Quaternion.Euler(9,-18,0):Quaternion.Euler(0, 0, -49);
             lens.transform.SetPositionAndRotation(new Vector3(0, 0, -2), Quaternion.identity);
             lens.orthographicSize = Fit;
         }
@@ -141,7 +150,7 @@ namespace RealmOfInk.Geometry
         private void OnGUI()
         {
             GUILayout.BeginArea(new Rect(12, 12, Mathf.Min(Screen.width - 24, 465), inspecting ? 112 : 58), GUI.skin.box);
-            GUILayout.Label(inspecting ? "05   Brush mesh" : "04   Brush study");
+            GUILayout.Label(hall?"06   Huaishi Hall  /  Blender":inspecting ? "05   Brush mesh" : "04   Brush study");
             GUILayout.Label("Drag: rotate    Right drag: pan    Scroll: zoom    R: reset");
             if (inspecting)
             {
