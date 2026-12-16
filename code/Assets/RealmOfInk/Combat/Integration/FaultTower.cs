@@ -14,8 +14,8 @@ namespace RealmOfInk.Combat.Integration
             for(int i=0;i<cells.Length;i++)
             {
                 int row=i/6,col=i%3;
-                float x=side*4.65f+(col-1)*.54f;
-                float z=8.76f+(i/3%2)*.76f;
+                float x=side*6.86f+(col-1)*.54f;
+                float z=10.95f+(i/3%2)*.76f;
                 basePoint[i]=new Vector3(x,.37f+row*.74f,z);
                 var group=cells[i]=Joint(root,"Data block");
                 group.localPosition=basePoint[i];

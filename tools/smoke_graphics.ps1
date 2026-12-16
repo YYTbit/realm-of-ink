@@ -24,7 +24,7 @@ foreach($line in $lines){
     }
 }
 Add-Type -AssemblyName System.Drawing
-foreach($stage in 'RainOn','RainOff','Freehand','Impact','InkRing','WallAfter','LightBurst','HeavyBurst','SpaceLab','LightingShadowLab','GeometryLab','InkLab','CombatLab','LightingLab','MainGame','HallPhong','HallGouraud','HallNoShadow','HallMesh'){
+foreach($stage in 'RainOn','RainOff','Freehand','Impact','InkRing','WallAfter','LightBurst','HeavyBurst','SpaceLab','LightingShadowLab','GeometryLab','InkLab','CombatLab','LightingLab','MainGame','HallPhong','HallGouraud','HallNoShadow','HallMesh','CollegeNight','CollegeDay','NorthGate','NorthGateBack','Huaishi'){
     $bitmap=[System.Drawing.Bitmap]::new((Join-Path $folder ($stage+'.png')))
     try {
         $colors=@{}
@@ -34,7 +34,7 @@ foreach($stage in 'RainOn','RainOff','Freehand','Impact','InkRing','WallAfter','
         if($colors.Count -lt 16){throw "Empty frame $stage"}
     } finally {$bitmap.Dispose()}
 }
-foreach($pair in 'HallPhong,HallGouraud','HallGouraud,HallNoShadow','RainOn,RainOff'){
+foreach($pair in 'HallPhong,HallGouraud','HallGouraud,HallNoShadow','RainOn,RainOff','NorthGate,NorthGateBack','CollegeNight,CollegeDay'){
     $a,$b=$pair.Split(',')
     if((Get-FileHash (Join-Path $folder "$a.png")).Hash -eq (Get-FileHash (Join-Path $folder "$b.png")).Hash){throw "Identical frames $pair"}
 }

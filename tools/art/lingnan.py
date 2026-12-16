@@ -140,76 +140,103 @@ def window(x,y,z,w,h,arched):
             a=j*pi/8
             tube('wood',[(x,top,z-.09),(x+r*cos(a),top+r*sin(a),z-.09)],.026,5)
 
+colors(0,cement='ebe7da',frame='455459',tealglass='22404c',reveal='21232a',tintglass='36535c',
+       celadon='627d68',sash='37281f',soot='211e1c',pewter='a89c87')
+colors(1,fired='d66e4c',terracotta='c97e59')
+def casement(x,y,z,w,h,div=2):
+    slab('reveal',x,y,z,w+.14,h+.13,.075)
+    slab('tintglass',x,y,z-.039,w,h,.031)
+    for j in range(div+1):
+        slab('frame',x+w*(j/div-.5),y,z-.09,.044,h,.07)
+    for k in (-.5,.15,.5):
+        slab('cement',x,y+k*h,z-.069,w+.07,.046,.086)
+    slab('cement',x,y-h*.5-.066,z-.08,w+.23,.096,.23,.012)
 part('College')
-for x,w,front,high in [(0,15.2,16.6,11.56),(-10.5,6.3,13.92,13.64),(10.5,6.3,13.92,13.64)]:
-    slab('brick',x,high*.5,front+3.38,w,high,6.76,.13)
-    for j in range(4 if x else 3):
-        y=1.67+j*3.08
-        bays=3 if x else 7
-        for i in range(bays):
-            xx=x+(i-(bays-1)*.5)*1.92
-            slab(pick(['glass','mirror','glass2','smoke']),xx,y,front-.076,1.67,2.39,.16,.024)
-            for offset in [-.81,0,.81]: slab('steel',xx+offset,y,front-.17,.045,2.45,.105)
-            for offset in (-.94,.76,1.15): slab('brass',xx,y+offset,front-.18,1.66,.045,.086)
-            if rng.random()<.57:slab('lamp',xx,y+.92,front-.17,1.44,.074,.039)
-        for u,m in [(0,'cream'),(.137,'gold')]:slab(m,x,y+1.39+u,front-.16,w+.27,.17-u*.75,.53,.018)
-    for s in (-1,1):
-        a=x+s*(w/2-.13)
-        slab('burnt',a,high*.5,front-.19,.43,high,.6,.07)
-        slab('gold',a,high*.5,front-.5,.069,high,.07)
-    slab('slate',x,high,front+2.8,w+.94,.34,7.88,.12)
-    slab('brass',x,high+.21,front+2.8,w+1.04,.09,7.99,.024)
-    if x:
-        for j in range(10):
-            slab('brass',x+(j-4.5)*.586,high-.52,front-.54,.086,.92,.37,.024)
-        for s in (-1,1):
-            for k in range(7):
-                slab('patina',x+s*3.19,high*.5,front+k+.15,.23,high,.113,.022)
-slab('night',0,10.47,16.32,14.87,1.86,.57,.11)
-for y in (9.58,11.34):slab('gold',0,y,16.018,14.48,.043,.066)
-for s in (-1,1):
-    for i in range(3):
-        x=s*(4.15+i*1.42)
-        pillar(x,0,15.2,9.43,.24)
-        lamp(x,3.9,14.65,.28)
-for j in range(6): slab('stone',0,.056+j*.111,11.72+j*.54,13.3,.135,1.3,.024)
-slab('glass',0,4.15,15.38,8.11,.24,2.55,.06)
-for i in range(-6,7): slab('brass',i*.642,4.29,15.38,.042,.1,2.63)
-# Lake-side red brick academic buildings, white lantern and roof colonnade.
-for s in [-1,1]:
-    x=s*19.83
-    slab('brick',x,7.37,19,12.57,14.74,8.92,.08)
-    for i in range(6):
-        for j in range(5):
-            window(x+(i-2.5)*1.94,1.71+j*2.78,14.42,1.31,1.68,False)
-    slab('cream',x,14.78,19,12.77,.27,9.15)
+# Lake elevation. The taller brick wing wraps around the glazed corner.
+for x,z,w,h,d in [(-14.62,17.96,16.4,13.35,9.2),(-2.63,16.51,7.64,11.62,10),
+                  (7.17,13.92,12.18,13.16,11.4),(18.36,16.74,10.3,12.7,8.8)]:
+    slab('fired',x,h*.5,z+d/2,w,h,d,.044)
+    for y in (.37,6.67,h-.41,h):
+        slab('cement',x,y,z+d/2,w+.12,.15 if y else .36,d+.17,.013)
+    slab('ashlar',x,.29,z-.04,w,.54,.16)
+    if x<0 and x>-5:continue
+    n=round(w/2.87)
+    for i in range(n):
+        a=x+(i-(n-1)*.5)*(w-.55)/n
+        for j in range(2):
+            casement(a,8.18+j*2.83,z-.043,1.68,1.54)
+        if x>0 and i<2 and x<10:continue
+        for j in range(2):
+            casement(a,1.99+j*3,z-.04,1.53,2.04)
+            slab('cement',a-.91,2+j*3,z-.104,.14,2.83,.24)
+    if x<0:
+        for side in (-1,1):
+            u=x+side*5.91
+            slab('fired',u,h*.5+.18,z-.58,2.02,h+.36,1.3)
+            casement(u-side*.7,h*.5,z-1.28,.56,h-.62,1)
+            for y in range(3,13,3):slab('frame',u-side*.7,y,z-1.42,.58,.13,.12)
+        slab('cement',x,11.37,z-1.03,14.2,.52,2.28)
+        for j in range(7):slab('cement',x-4.55+j*1.52,8.98,z-1.78,.25,4.63,.29)
+for i in range(4):
+    casement(-5.61+i*1.85,3.61,16.44,1.67,5.67)
+    casement(-5.61+i*1.85,9.14,16.44,1.12,2.28)
+for j in range(5):
+    slab('stone',-2.66,.051+j*.116,12.24+j*.52,7.73,.127,1.26,.014)
+for x in (-5.88,.46):
+    slab('cement',x,3.37,13.73,.71,6.13,.76,.032)
+slab('cement',-2.71,6.42,15.05,7.78,.45,4.65,.038)
+slab('fired',-2.71,7.19,14.83,8.06,1.36,4.26,.034)
+for y in (6.53,7.87):slab('cement',-2.71,y,12.69,8.2,.106,.16)
+slab('cement',4.19,2.99,13.45,5.86,.41,1.27)
+slab('cement',4.19,6.49,13.45,5.86,.25,1.27)
+for x in (1.47,4.19,6.91):
+    slab('cement',x,1.58,13.33,.39,3.16,.4)
+for y in (1.71,4.82):
+    casement(4.19,y,12.91,5.46,2.24 if y<2 else 2.94,8)
+for i in range(4):
     for j in range(4):
-        slab('cream',x+s*4.24,12.72,15.72+j*1.46,.26,4.05,.32)
-x=-8.72
-slab('cream',x,15.54,17.4,5.3,4.02,5.56,.057)
-for j in range(4):window(x-1.75+j*1.17,15.24,14.51,.69,1.36,True)
-slab('marble',x,17.51,17.4,5.83,.43,6.21,.082)
+        z=15.48+i*2.47
+        y=1.8+j*3.04
+        slab('tealglass',13.29,y,z,.14,1.75,1.58)
+        for k in (-1,0,1):slab('cement',13.36,y,z+k*.79,.086,1.78,.049)
+        slab('cement',13.37,y-.9,z,.21,.105,1.8)
+# White lantern with recessed round-headed lights and a vented drum.
+x=-.63
+slab('cement',x,13.09,19,6.22,6.04,6.5,.049)
+slab('fired',-2.69,9.42,15.99,7.76,3.22,.94)
+for j in range(4):casement(-5.48+j*1.86,9.37,15.48,1.13,2.15)
+slab('cement',-2.69,11.13,15.94,7.96,.2,1.34)
+for j in range(5):
+    a=x-2.32+j*1.16
+    casement(a,13.59,15.68,.72,2.48,1)
+    arch('tealglass',a,14.78,15.61,.185,.184)
+    arch('pewter',a,14.78,15.54,.397,.042)
+for y,w,h in [(15.82,6.53,.23),(16.08,6.92,.29),(16.31,6.48,.19)]:
+    slab('cement',x,y,19,w,h,w+.29,.039)
+lathe('tealglass',[(x,y,19,.97,.97) for y in [16.37,18.66]],32)
 for j in range(12):
     a=j*tau/12
-    lathe('cream',[(x+1.29*cos(a),h,17.4+1.29*sin(a),r,r) for h,r in [(17.62,.164),(17.78,.113),(19.44,.113),(19.68,.173)]],10)
-lathe('marble',[(x,h,17.4,r,r) for h,r in [(19.58,1.47),(19.89,1.59),(20.04,1.52),(20.23,.71),(20.3,.28)]],32)
+    lathe('cement',[(x+1.31*cos(a),y,19+1.31*sin(a),r,r) for y,r in
+        [(16.39,.196),(16.52,.14),(18.42,.14),(18.62,.203)]],10)
+lathe('limestone',[(x,y,19,r,r) for y,r in [(18.49,1.5),(18.69,1.71),(18.83,1.71),
+      (18.92,1.41),(19.03,1.31),(19.23,1.28),(19.37,1.52),(19.49,1.5),(19.63,.7)]],36)
 part('Mark')
-geom('pearl',[(-5.24,9.65,15.999),(5.24,9.65,15.999),(5.24,11.29,15.999),(-5.24,11.29,15.999)],[(0,1,2,3)],False)
+geom('pearl',[(x,y,12.649) for x,y in [(-6.36,6.63),(.94,6.63),(.94,7.77),(-6.36,7.77)]],[(0,1,2,3)],False)
 part('Neon')
 for s in (-1,1):
     color='pink' if s>0 else 'cyan'
     for i in range(3):
-        slab(color,s*(8.02+i*.125),6.52,13.34,.043,12.45,.053)
+        slab(color,s*(10.42+i*.125),6.52,13.77,.043,12.45,.053)
         slab(color,s*(3.41+i*.17),.014,2,.035,.02,24)
     for i in range(3):
-        r=4.7+i*.17
+        r=4.14+i*.086
         for j in range(8):
             a=pi*j/4
-            tube(color if j%2 else 'gold',[(r*cos(a+t),4+r*sin(a+t),11.7) for t in [k*.042 for k in range(17)]],.019,5)
+            tube(color if j%2 else 'gold',[(r*cos(a+t),2+r*sin(a+t),11.7) for t in [k*.042 for k in range(17)]],.019,5)
         if s==1: break
 for i in range(96):
     a=i*tau/96
-    tube('pearl' if i%6==0 else 'cyan',[(r*cos(a),4+r*sin(a),11.66) for r in (4.51,4.26 if i%6 else 3.98)],.023,4)
+    tube('pearl' if i%6==0 else 'cyan',[(r*cos(a),2+r*sin(a),11.66) for r in (4.04,3.93 if i%6 else 3.79)],.023,4)
 part('City')
 for i in range(60):
     a=tau*i/60
@@ -230,7 +257,7 @@ slab('paving',0,-.06,-43.9,56,.118,62.3)
 part('Garden')
 slab('stone',0,-.065,36,128,.12,84.75)
 for s in (-1,1):
-    slab('leaf',s*9,.022,6.8,6,.062,25)
+    slab('leaf',s*16.8,.022,6.8,5,.062,25)
     for z in [-12.88,-6.23]:
         for i in range(10):
             slab('slate',s*(i+.5)*1.46,.044,z,1.45,.18,.41,.04)
@@ -251,101 +278,236 @@ for i in range(5):band(['gold','brass','lamp','gold','lamp'][i],0,.065,-3.75,1.3
 for j in range(16):
     a=tau*j/16
     tube('gold',[(r*cos(a),.06,-3.75+r*sin(a)) for r in (.36,1.28)],.035,6)
+# Two rows of six granite piers. Sign faces point outwards from the passage.
+colors(11,granite='cec2ad',ashlar='b5a891',limestone='e3d9c6')
+colors(0,groove='86796a',cinnabar='ad1821',bronze='414339')
 part('Gate')
-# Stone gateway with three openings, stepped beams and projecting corbels.
-for s in [-1,1]:
-    for x,h in [(3.63,10.47),(7.92,7.62)]:
-        x*=s
-        slab('marble',x,h*.5,7,.82,h,1.23,.073)
-        for y,w,r in [(.33,1.52,.66),(1.02,1.18,.76),(h-1.12,1.03,.24),(h-.46,1.46,.46)]:
-            slab('stone',x,y,7,w,r,1.76,.084)
-        for z in [5.65,8.35]:
-            slab('stone',x,1.17,z,.71,2.36,.79,.116)
-            tube('marble',[(x,.44,z),(x,3.19,7)],[.31,.18],8)
-for x,y,w in [(0,9.41,10.98),(-6,6.85,5.61),(6,6.85,5.61)]:
-    for shift,h,m in [(-1.7,.71,'marble'),(-1.23,.18,'stone'),(-.52,1.21,'marble'),(.16,.16,'stone')]:
-        slab(m,x,y+shift,7,w,h,1.06,.052)
-    for k in range(int(w/.29)):
-        u=x-w/2+.19+k*.29
-        for j in range(3):slab('stone',u,y+.22+.19*j,7,.175,.21,1.37+j*.46,.018)
-    for i in range(3):
-        slab('marble',x,y+.78+i*.142,7,w+.19*i,.144,2.64+i*.24,.029)
-    for s in [-1,1]:
-        tube('marble',[(x+w*s*.39,y+1.11,7),(x+w*s*.53,y+1.17,7),(x+w*s*.585,y+1.62,7)],[.18,.18,.045])
-    for i in range(int(w/.27)):
-        u=x-w/2+.15+i*.27
-        tube('stone',[(u,y+1.24,5.49),(u,y+1.52,7),(u,y+1.24,8.5)],.064,5)
-    for j in range(15):
-        band('stone',x+(j-7)*w*.058,y-1.66,6.425,.18,.035,True,6)
+def finial(x,y,z,r):
+    lathe('ashlar',[(x,y+h*r,z,r*k,r*k) for h,k in
+        [(0,.67),(.15,.87),(.47,1),(.86,.92),(1.36,.52),(1.63,.42),(1.72,.1)]],24)
+    for i in range(10):
+        a=i*tau/10
+        tube('granite',[(x+r*k*cos(a),y+h*r,z+r*k*sin(a)) for h,k in
+            [(.15,.82),(.48,1),(.85,.91),(1.32,.5)]],[.012,.056,.049,.008],6)
+def scroll(x,z,side,r):
+    path=[]
+    for i in range(40):
+        a=i*.26
+        d=r*(1-i/46)
+        path.append((x+side*d*cos(a),r*1.18+d*sin(a),z))
+    tube('ashlar',path,.054,7)
+for side in (-1,1):
+    for j,(u,h) in enumerate([(3.62,11.6),(8.9,10.97),(13.09,10.26)]):
+        x=u*side
+        for face in (-1,1):
+            z=7+face*1.59
+            slab('groove',x,h/2,z,1.12,h,1.11)
+            for k in range(7):
+                slab('granite',x,(k+.5)*h/7,z,1.19,h/7-.013,1.17,.024)
+            for y,w,t in [(.23,1.4,.46),(h-1.08,1.26,.086),(h-.12,1.25,.16),(h+.016,1.17,.071)]:
+                slab('ashlar',x,y,z,w,t,w,.03)
+            finial(x,h+.04,z,.55)
+            for s in (-1,1):
+                tube('granite',[(x+s*.42,h-1.29,z),(x+s*.88,h-1.06,z),(x+s*1.14,h-.68,z)],
+                     [.275,.176,.059],8)
+                oval('ashlar',x+s*1.07,h-.8,z,.125,.155,.144,8)
+            if not j:
+                band('bronze',x,10.1,z+face*.606,.17,.043,True,8)
+                for k in range(8):
+                    a=tau*k/8
+                    tube('bronze',[(x,10.1,z+face*.612),(x+.18*cos(a),10.1+.18*sin(a),z+face*.612)],.024,5)
+            slab('ashlar',x,1.44,z+face*.71,.52,2.88,.33,.04)
+            for y in [.78,2.03]:
+                oval('granite',x,y,z+face*.94,.24,.52,.344,12)
+                band('ashlar',x,y,z+face*1.248,.16,.046,True,14)
+            if j==2:
+                slab('granite',x+side*1.2,.83,z,1.31,1.66,.63,.07)
+                for t in (-1,1):scroll(x+side*1.18,z+t*.331,side,.68)
+                tube('granite',[(x+side*.53,2.94,z),(x+side*.95,2.37,z),(x+side*1.67,1.62,z)],.245)
+        slab('granite',x,h-2.66,7,.92,2.04,3.17)
+        for f in (-1,1):
+            tube('ashlar',[(x,h-4.32,7+1.21*f),(x,h-3.64,7+.42*f)],[.27,.105])
+for f in (-1,1):
+    z=7+1.59*f
+    for x,y,w in [(0,9.12,6.29),(-6.26,8.69,4.4),(6.26,8.69,4.4),(-11,8.32,3.32),(11,8.32,3.32)]:
+        slab('granite',x,y,z,w,2.41,.76)
+        slab('limestone',x,y,z+f*.396,w-.28,1.57,.056,.018)
+        for k in (-1,1):
+            slab('ashlar',x,y+k*1.034,z,w,.438,.93,.031)
+            slab('groove',x,y+k*.794,z+f*.42,w-.43,.033,.037)
+            slab('ashlar',x+(w*.5-.145)*k,y,z+f*.415,.064,1.61,.05)
+            for i in range(4):
+                a=w*.27-.15*i
+                slab('granite',x+k*(w-a)*.5,y-1.31-.128*i,z,a,.147,.62,.033)
+            for i in range(3):
+                a=w*.5-.34-i*.305
+                band('ashlar',x+k*a,y-1.6+.087*i,z+f*.334,.142-.021*i,.035,True,12)
+
+# Bake the strokes as geometry so both inscriptions also work offline.
+import hashlib
+fontfile=root/'artifacts/refs/Wen.ttf'
+if not fontfile.exists():
+    raise FileNotFoundError('See docs/art/VISUAL_UPGRADE.md for LXGW WenKai TC')
+if hashlib.sha256(fontfile.read_bytes()).hexdigest()!='4fcc5aec11cbbf737b0cfab7b63796f7f280087a7a656b2f13342cd5e5318d95':
+    raise ValueError('Unexpected WenKai TC file')
+font=bpy.data.fonts.load(str(fontfile))
+def glyph(char,x,y,f,width):
+    curve=bpy.data.curves.new('Inscription','FONT')
+    curve.font=font
+    curve.body=char
+    curve.resolution_u=3
+    curve.fill_mode='FRONT'
+    obj=bpy.data.objects.new('Letter',curve)
+    scene.collection.objects.link(obj)
+    mesh=obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    coords=[v.co.copy() for v in mesh.vertices]
+    lo,hi=[V([op(v[i] for v in coords) for i in range(3)]) for op in (min,max)]
+    mid=(lo+hi)*.5
+    scale=width/max(hi.x-lo.x,hi.y-lo.y)
+    geom('cinnabar',[(x-f*(p.x-mid.x)*scale,y+(p.y-mid.y)*scale,7+f*2.027) for p in coords],
+         [tuple(p.vertices) for p in mesh.polygons],False)
+    bpy.data.objects.remove(obj,do_unlink=True)
+    bpy.data.curves.remove(curve)
+for f,title,date in [(-1,'國立中山大學','中華民國二十四年二月一日'),(1,'格致誠正修齊治平','中華民國二十四年春')]:
+    pitch=5.55/len(title)
+    for i,char in enumerate(title):
+        glyph(char,(i-(len(title)-1)*.5)*pitch*f,9.12,f,pitch*.997)
+    for u,words in [(2.874,date),(-2.874,'鄒魯敬書')]:
+        for k,char in enumerate(words):glyph(char,-u*f,9.12+((len(words)-1)*.5-k)*.114,f,.107)
+bpy.data.fonts.remove(font)
 part('Door')
+# Low openwork barrier at the playable seal, leaving the skyline clear.
 for s in (-1,1):
-    for i in range(10):slab('cedar',s*(.18+.36*i),2.55,7,.355,5.1,.32,.032)
-    for j in range(5):
-        for i in range(6):oval('gold',s*(.29+.58*i),.49+j*.94,6.78,.082,.084,.079,8)
-    for h in [.18,4.76]:slab('brass',s*1.8,h,6.78,3.6,.11,.19)
-    oval('brass',s*.58,2.56,6.75,.33,.32,.17)
-    band('gold',s*.58,2.29,6.51,.28,.047)
+    for j in range(12):
+        x=s*(.12+j*.25)
+        slab('bronze',x,.755,7,.041,1.51,.051)
+        tube('brass',[(x,1.48,7),(x,1.61,7)],[.059,.004],6)
+    for y in [.16,1.24,1.43]:slab('bronze',s*1.5,y,7,3,.065,.086)
+    band('brass',.55*s,.72,6.928,.39,.028)
+    band('patina',.55*s,.72,6.921,.32,.029,True,8)
 part('Hall')
-# South elevation, paired brick towers and recessed loggia above a granite plinth.
-def gable(x,y,z,w,d,r):
+# Paired gables, a recessed two-storey gallery and a tiled transverse roof.
+def block(x,y,z,w,h,arched=False,bars=4):
+    slab('burnt',x,y,z,w+.28,h+.34,.1)
+    slab('soot',x,y,z-.105,w+.12,h+.14,.16)
+    slab('tealglass',x,y,z-.195,w,h,.05)
+    for j in range(bars+1):
+        slab('soot',x+w*(j/bars-.5),y,z-.252,.051 if j%2 else .092,h+.075,.09)
+    for k in (-.5,-.32,.09,.31,.5):
+        slab('soot',x,y+k*h,z-.253,w+.05,.056,.084)
+    slab('limestone',x,y-h*.5-.126,z-.195,w+.22,.143,.386,.018)
+    if arched:
+        top=y+h*.5
+        r=w*.5
+        geom('soot',[(x+r*cos(j*pi/28),top+r*sin(j*pi/28),z-.162) for j in range(29)],[tuple(range(29))],False)
+        for j in range(1,8):
+            a=j*pi/8
+            tube('frame',[(x,top,z-.233),(x+r*cos(a),top+r*sin(a),z-.233)],.023,5)
+        arch('sash',x,top,z-.201,r+.052,.069)
+        arch('burnt',x,top,z-.093,r+.225,.123)
+        for j in range(15):
+            a=(j+.5)*pi/15
+            tube('terracotta',[(x+k*cos(a),top+k*sin(a),z-.208) for k in (r+.13,r+.32)],.029,5)
+def mosaic(x,y,z,w,h):
+    slab('roof',x,y,z,w,h,.081)
+    n=max(2,round(w/.119))
+    for j in range(n):
+        slab('tile',x+w*((j+.5)/n-.5),y,z-.05,w/n-.012,h,.037)
+    for k in range(1,round(h/.197)):
+        slab('celadon',x,y-h/2+.197*k,z-.071,w,.016,.009)
+    for k in [-1,1]:
+        slab('burnt',x,y+k*(h/2+.07),z,w+.106,.087,.122)
+def lozenge(x,y,z,w,h):
+    skin('limestone',[[(x+a*w,y+b*h,t) for a,b in [(1,0),(0,1),(-1,0),(0,-1)]]
+                       for t in [z,z-.096]],smooth=False)
+def tower_roof(x):
+    geom('terracotta',[(x-3.3,15.84,49.975),(x,18.88,49.975),(x+3.3,15.84,49.975)],[(0,1,2)],False)
     for s in [-1,1]:
-        end=x+s*w/2
-        geom('roof',[(x,y+r,z-d/2),(x,y+r,z+d/2),(end,y,z+d/2),(end,y,z-d/2)],[(0,1,2,3)],False)
-        for i in range(1,40):
-            a=z-d/2+i*d/40
-            tube('tile',[(end,y,a),(x,y+r,a)],.077,6)
-        tube('slate',[(end,y,z-d/2),(x,y+r,z-d/2)],.173)
-        tube('cream',[(end,y-.19,z-d/2),(x,y+r-.19,z-d/2)],.084)
-    tube('tile',[(x,y+r+.1,z-d/2-.18),(x,y+r+.1,z+d/2+.18)],.161)
-    geom('brick',[(x-w*.39,y-.24,z-d/2+.65),(x,y+r,z-d/2+.65),(x+w*.39,y-.24,z-d/2+.65)],[(0,1,2)],False)
-slab('brick',0,6.41,59,26,12.82,11,.06)
-slab('stone',0,1,58.95,26.25,2.03,11.43,.075)
-eaves(0,12.92,58.35,27.7,13.8,3.27,.18)
+        ex=x+s*4.43
+        for h,mat in [(0,'roof'),(-.34,'limestone')]:
+            geom(mat,[(ex,15.99+h,48.67),(x,18.93+h,48.67),(x,18.93+h,61),(ex,15.99+h,61)],[(0,1,2,3)],False)
+        for j in range(55):
+            z=48.85+j*.224
+            tube('tile',[(ex,16.02,z),(x,18.96,z)],.074,6)
+        for h,m,r in [(0,'roof',.11),(-.22,'slate',.176),(-.407,'ashlar',.068)]:
+            tube(m,[(ex,16+h,48.59),(x,18.94+h,48.59)],r,6)
+        for j in range(6):
+            slab('limestone',x+s*3.23,15.56,49.82+j*1.82,1.35,.194,.183)
+        slab('ashlar',x+s*2.6,15.92,49.57,.31,.64,1.16)
+        tube('ashlar',[(x+s*2,15.28,49.67),(x+s*2,15.72,49.67),(x,17.16,49.67)],.146,6)
+    tube('tile',[(x,19.08,48.37),(x,19.08,61.09)],.15)
+    oval('celadon',x,19.22,48.56,.123,.267,.146,10)
+slab('terracotta',0,5.85,59.16,32.96,11.7,11.49)
+slab('stone',0,.91,58.99,33.11,1.84,11.82)
+for s in (-1,1):
+    slope=4.4 if s<0 else 10.3
+    geom('tile',[(x,y,54.82+s*z) for x,y,z in [(-17.34,11.78,slope),(17.34,11.78,slope),
+          (14.94,14.88,0),(-14.94,14.88,0)]],[(0,1,2,3)],False)
+    for i in range(-74,75):
+        x=i*.232
+        tube('celadon' if i%3 else 'tile',[(x,11.84,54.82+s*slope),(x*.862,14.94,54.82)],.082,7)
+        if s<0:oval('roof',x,11.81,50.42,.107,.11,.096,7)
+tube('tile',[(-15,14.99,54.82),(15,14.99,54.82)],.18)
+slab('ashlar',0,11.48,51.98,34.63,.43,3.06)
+slab('roof',0,11.69,50.39,34.75,.126,.243)
 for side in [-1,1]:
-    x=side*7.11
-    z=50
-    slab('brick',x,7.91,z+5,5.41,15.82,10,.061)
-    slab('stone',x,1,z+4.88,5.56,2.18,10.43,.042)
-    gable(x,15.75,z+4.68,7.45,12,3.48)
-    for h in [2.18,14.03,15.11]:
-        slab('stone',x,h,z+.05,5.56,.19,1,.035)
+    x=side*8.19
+    slab('terracotta',x,8.14,55.36,5.87,16.28,10.77,.019)
+    slab('ashlar',x,.92,55.22,6.1,1.84,11.23)
+    tower_roof(x)
+    for j in range(4):
+        for k in range(6):
+            slab('stone' if (j+3*k)%5 else 'ashlar',x+(k-2.5)*.984,.228+.443*j,49.524,.96,.421,.22,.032)
+    for h in [1.81,2.18,14.39,15.37]:
+        slab('ashlar',x,h,49.864,5.99,.205,.622,.019)
     for s in [-1,1]:
-        for k in range(2):
-            a=x+s*(1.23+1.21*k)
-            slab('rust',a,9,z-.21,.42,13.66,.53)
-            for h in [2.24,14.09,15.32]:
-                slab('cream',a,h,z-.25,.48,.22,.57)
-        for lo,hi in [(2.83,4.63),(5.26,10.52),(10.86,13.54),(14.28,14.84)]:
-            a=x+s*1.83
-            slab('tile',a,(hi+lo)/2,z-.095,.61,hi-lo,.16)
-            for j in range(int((hi-lo)/.22)):
-                slab('patina',a,lo+.22*j,z-.18,.55,.043,.03)
-        tube('stone',[(x+s*2.39,15.11,z-.41),(x,16.92,z-.41)],.185)
-        slab('burnt',side*11.76,6,53.35,.52,12,.67)
-    for y,h in [(1,.99),(4.58,2.92),(8.66,1.78),(12.17,2.04)]:
-        window(x,y,z-.21,1.45,h,y==4.58)
-    for h in [7.12,10.46]:
-        geom('marble',[(x-.72,h,z-.3),(x,h+.39,z-.3),(x+.72,h,z-.3),(x,h-.39,z-.3)],[(0,1,2,3)],False)
-    arch('cream',x,13.61,z-.23,.99,.103)
-    band('stone',x,14.43,z-.32,.44,.109,True,8)
-    oval('cream',x,14.43,z-.32,.4,.4,.05,8)
-    window(side*11.48,5.1,53.29,1.78,3.65,True)
-    window(side*3.23,4.25,53.3,1.59,2.54,False)
-    for a in [1.87,4.11]:
-        x=side*a
-        slab('brick',x,7.39,51.64,.83,10.8,1.15)
-        slab('tile',x,7.65,51.01,.3,8.59,.08)
-        for h,w in [(1.16,1.16),(2.16,1.22),(11.97,1.36),(12.48,1.79)]:
-            slab('stone',x,h,51.64,w,2 if h<2 else .44,1.51,.042)
-    for j in range(6):
-        slab('brick',side*12.99,6.53,54.07+j*1.95,.31,9.4,.35)
-for x in [-3.35,-1.12,1.12,3.35]:window(x,10.09,53.25,1.64,2.37,True)
-slab('cedar',0,3.78,53.18,2.8,3.48,.62)
-for j in range(9):slab('wood',.295*(j-4),3.78,52.84,.039,3.46,.06)
-arch('stone',0,5.47,52.85,1.48,.17)
-band('jade',0,6.17,52.86,.39,.079)
+        a=x+s*2.23
+        slab('terracotta',a,8.23,49.831,1.37,12.11,.482)
+        for y,h in [(4.25,2.03),(8.67,5.46),(12.92,2.17),(14.89,.51)]:
+            mosaic(a,y,49.551,.528,h)
+        for k in [-1,1]:
+            slab('terracotta',a+k*.534,8.27,49.56,.24,12.08,.273)
+        for h in [2.24,14.37,15.37]:slab('granite',a,h,49.558,1.42,.187,.38)
+    for y,h in [(.81,1.21),(4.34,2.18),(8.79,1.62),(12.74,1.8)]:
+        block(x,y,49.32 if y==.81 else 49.81,1.44,h,y==4.34)
+    for y in (7.35,10.98,14.25):
+        slab('fired',x,y,49.785,1.78,.82,.26)
+        if y<14:lozenge(x,y,49.628,.72,.36)
+    arch('burnt',x,14.13,49.59,1.176,.106)
+    arch('fired',x,14.13,49.604,.914,.122)
+    band('ashlar',x,14.86,49.535,.425,.088,True,12)
+    oval('limestone',x,14.86,49.586,.363,.364,.061,14)
+    lozenge(x,16.23,49.49,.881,.574)
+    for i in range(2):
+        block(side*(12.58+i*2.56),4.59,53.36,1.47,2.84,True)
+        block(side*(12.58+i*2.56),9.11,53.36,1.47,2.32,True)
+    for i in range(5):slab('burnt',16.5*side,6.31,54.21+i*2.34,.23,9.27,.34)
+    block(side*3.72,4.26,53.32,1.39,2.38)
+    slab('stone',side*3.72,6.33,53.35,1.03,1.49,.26)
+    for u in (2.27,5.03):
+        a=side*u
+        slab('terracotta',a,6.57,51.16,.916,9.25,1.17)
+        mosaic(a,6.42,50.518,.293,6.53)
+        for y,w,h in [(1.17,1.11,2.34),(2.28,1.17,.36),(10.14,1.01,.22),
+                      (10.52,1.12,.59),(10.91,1.46,.22),(11.14,1.96,.31)]:
+            slab('granite',a,y,51.16,w,h,1.43,.037)
+    mosaic(side*3.64,2.51,50.786,1.82,.593)
+    for y in (2.08,2.89):slab('ashlar',side*3.64,y,50.834,1.93,.16,.51)
+    for k in range(6):slab('ashlar',side*(3.18+.18*k),2.51,50.67,.046,.71,.065)
+    block(side*3.73,9.23,53.34,1.54,2.08,True)
+    block(side*.77,9.1,53.34,1.05,1.81,True)
+block(0,3.74,53.21,2.13,3.32,True,6)
+arch('ashlar',0,5.42,52.962,1.401,.117)
+for x in (-.139,.139):slab('brass',x,3.19,52.91,.046,.59,.081)
+oval('limestone',0,5.91,52.86,.457,.457,.087)
+band('jade',0,5.91,52.763,.411,.046)
+for i in range(12):
+    a=tau*i/12
+    oval('jade',.283*cos(a),5.91+.283*sin(a),52.75,.021,.028,.013,6)
 for j in range(12):
-    slab('stone',0,.09+j*.168,48.11+j*.392,3.6,.19,.86,.029)
+    slab('stone',0,.09+j*.168,47.47+j*.472,3.63,.187,.69,.017)
+    for s in (-1,1):
+        slab('ashlar',2.131*s,.182+j*.084,47.47+j*.472,.624,.364+j*.168,.49,.019)
 # Front lawn, tree-lined walks and brick wings.
 part('Garden')
 slab('leaf',0,.018,28.73,39,.065,34.52)
@@ -374,8 +536,8 @@ for s in [-1,1]:
 # Bent kapok trunks, radial branch fans, folded leaflets and flowers.
 part('Canopy')
 for side in (-1,1):
-    for index,(cx,cz,scale) in enumerate([(4.82,-37.375-side*7.72,.87),(11.15,-37.375-side*8.3,.96),
-           (side*7.24,-25,.81),(side*7.88,-15,.85),(side*8.16,-2,.94),(side*10.1,10,1.17),(side*25.73,16,1.51),(side*26,27,1.7),(side*25.72,37,1.48),(side*25.35,46,1.84),(side*16.85,51,1.71),(side*21,61,1.55),(side*9.1,65,1.48)]):
+    for index,(cx,cz,scale) in enumerate([(4.82,-37.375-side*11.85,.87),(11.15,-37.375-side*15.3,.92),
+           (side*7.24,-25,.81),(side*7.88,-15,.85),(side*15.84,-2,1.14),(side*17.3,12,1.47),(side*25.73,16,1.51),(side*26,27,1.7),(side*25.72,37,1.48),(side*25.35,46,1.84),(side*14.89,48,1.55),(side*21,61,1.55),(side*9.1,65,1.48)]):
         def W(x,y,z):return V((cx+x*scale,y*scale,cz+z*scale))
         base=[W(0,0,0),W(.16,1.6,.05),W(-.12,3.36,.16),W(.29,5.1,0),W(0,6.4,.27)]
         tube('bark',base,[.53,.37,.29,.186,.07],11)
