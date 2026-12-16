@@ -58,6 +58,53 @@ namespace RealmOfInk.Combat.Integration
         IEnumerator Frame(string label)
         {
             yield return end;
+            SaveFrame(label);
+        }
+
+        // Static elevations in the playable scene. Clip foreground combatants, restore the player view.
+        void CampusViews()
+        {
+            var camera=Camera.allCameras[0];
+            var rig=camera.transform;
+            var sceneRoot=GameObject.Find("Falling stars").transform;
+            var city=sceneRoot.Find("City projections").gameObject;
+            var excluded=new System.Collections.Generic.List<Renderer>();
+            foreach(string name in new[]{"Kapok","Peng","Dragon"})
+                foreach(var r in sceneRoot.Find(name).GetComponentsInChildren<Renderer>())
+                    if(!r.forceRenderingOff) excluded.Add(r);
+            var pose=new Pose(rig.position,rig.rotation);
+            float near=camera.nearClipPlane, fov=camera.fieldOfView, day=Shader.GetGlobalFloat("_CampusDay");
+            void Capture(string label,Vector3 eye,Vector3 aim,float lens,float clip)
+            {
+                rig.SetPositionAndRotation(eye,Quaternion.LookRotation(aim-eye));
+                camera.fieldOfView=lens;
+                camera.nearClipPlane=clip;
+                SaveFrame(label);
+            }
+            try
+            {
+                foreach(var r in excluded) r.forceRenderingOff=true;
+                Capture("CollegeNight",new(-11,3,-34),new(16,8.2f,-37.375f),48,2);
+                city.SetActive(false);
+                Shader.SetGlobalFloat("_CampusDay",1);
+                Capture("CollegeDay",new(-13,3.2f,-49),new(16,7.6f,-38),43,2);
+                Capture("NorthGate",new(0,2,-16),new(0,5.48f,7),50,2);
+                Capture("NorthGateBack",new(0,2,30),new(0,5.48f,7),50,2);
+                Capture("Huaishi",new(0,3,17),new(0,9.25f,50),38,2);
+            }
+            finally
+            {
+                camera.nearClipPlane=near;
+                camera.fieldOfView=fov;
+                rig.SetPositionAndRotation(pose.position,pose.rotation);
+                Shader.SetGlobalFloat("_CampusDay",day);
+                city.SetActive(true);
+                foreach(var r in excluded) r.forceRenderingOff=false;
+            }
+        }
+
+        void SaveFrame(string label)
+        {
             RenderView();
             var previous=RenderTexture.active;
             var frame=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
@@ -229,6 +276,7 @@ namespace RealmOfInk.Combat.Integration
                 Debug.Log($"Graphics reflection={reflection} samples={samples.Length} meanMs={1000*elapsed/samples.Length:F2} p95Ms={samples[113]:F2}");
                 yield return Frame(reflection?"RainOn":"RainOff");
             }
+            CampusViews();
             j.Reflection=true;
             Time.captureFramerate=30;
             AudioRenderer.Start();

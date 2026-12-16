@@ -51,22 +51,31 @@ Shader "RealmOfInk/Lingnan"
                 float3 p=i.world;
                 if(_Mode==2)
                 {
-                    float2 uv=float2((-p.z-37.375)/10.48,(p.y-10.47)/1.64)+.5;
+                    float2 uv=float2((-p.z-37.375+2.71)/7.30,(p.y-7.20)/1.14)+.5;
                     clip(SAMPLE_TEXTURE2D(_Mark,sampler_Mark,uv).a-.3);
-                    return half4(1.65,1.51,1.18,1);
+                    return half4(1.06,.98,.85,1);
                 }
                 int kind=(int)round(i.c.a*255);
                 float3 a=SRGBToLinear(i.c.rgb);
                 float3 v=normalize(GetCameraPositionWS()-p);
                 float3 face=normalize(cross(ddy(p),ddx(p)));
-                float3 n=(kind==1 || kind==4 || kind==5 || kind==10 || kind==8)?face:normalize(i.normal+1e-6);
+                float3 n=(kind==1 || kind==4 || kind==5 || kind==10 || kind==11 || kind==8)?face:normalize(i.normal+1e-6);
                 if(dot(n,v)<0) n=-n;
                 float2 wall=float2(abs(n.x)>abs(n.z)?p.z:p.x,p.y);
                 float2 uv=abs(n.y)>.69?p.xz:wall;
                 float day=_CampusDay;
                 float hero=_Mode==1;
-                if(kind==1) a*=.32+SAMPLE_TEXTURE2D(_Brick,sampler_Brick,uv*.51).rgb*3.1;
-                if(kind==5) a*=.47+SAMPLE_TEXTURE2D(_Rock,sampler_Rock,uv*.33).rgb*1.87;
+                if(kind==1)
+                {
+                    float3 brick=SAMPLE_TEXTURE2D(_Brick,sampler_Brick,uv*.89).rgb;
+                    a*=.65+brick*1.43;
+                }
+                if(kind==11)
+                {
+                    float grain=dot(SAMPLE_TEXTURE2D(_Rock,sampler_Rock,uv*.83).rgb,float3(.3,.6,.1));
+                    a*=.93+.21*grain+.028*sin(uv.y*8.+sin(uv.x*1.4));
+                }
+                if(kind==5) a*=.72+SAMPLE_TEXTURE2D(_Rock,sampler_Rock,uv*.56).rgb*.82;
                 if(kind==6) a*=.46+SAMPLE_TEXTURE2D(_Bark,sampler_Bark,uv*.38).rgb*2.47;
                 float3 l=normalize(float3(-.57,.87,-.39));
                 float3 h=normalize(v+l);
@@ -122,7 +131,7 @@ Shader "RealmOfInk/Lingnan"
                 {
                     float dist=distance(GetCameraPositionWS(),p);
                     rgb*=.78+.22*smoothstep(0.,1.5,p.y);
-                    rgb=lerp(rgb,lerp(float3(.064,.045,.155),float3(.82,.84,.75),day),smoothstep(17.,108.,dist)*.72);
+                    rgb=lerp(rgb,lerp(float3(.064,.045,.155),float3(.82,.84,.75),day),smoothstep(24.,116.,dist)*.72);
                     if(day<.5 && dist>3.)
                     {
                         float2 rain=float2(atan2(v.x,v.z)*199.+v.y*10.,v.y*8.+_Time.y*8.);

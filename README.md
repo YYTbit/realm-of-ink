@@ -46,6 +46,12 @@ AI认为，既然自己已经能够创造万物，那么保存每一份原始历
 
 ![东校园雨夜，Unity Windows 第一人称实机画面](demo/art/unity-court.jpg)
 
+| [计算机学院](demo/art/college-night.jpg) | [南校园北门](demo/art/north-gate.jpg) | [怀士堂](demo/art/huaishi.jpg) |
+|---|---|---|
+| ![学院楼夜景](demo/art/college-night.jpg) | ![國立中山大學](demo/art/north-gate.jpg) | ![怀士堂正面](demo/art/huaishi.jpg) |
+
+[Unity 建筑取景与建模依据](docs/art/VISUAL_UPGRADE.md) · [学院日景](demo/art/college-day.jpg) · [北门背面](demo/art/north-gate-back.jpg)
+
 [当前版本与操作](#当前版本与操作) · [故事](#故事) · [玩法设计](#玩法设计) · [图形学与康乐园](#图形学与康乐园) · [技术架构](#技术架构)
 
 ## 玩法设计
