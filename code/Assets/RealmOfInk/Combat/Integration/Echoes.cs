@@ -52,18 +52,18 @@ namespace RealmOfInk.Combat.Integration
             s.Play();
         }
 
-        public void Boom(float pan,bool heavy)
+        public void Boom(float pan,bool heavy,float level=1)
         {
             if(Time.time<nextHit) return;
             nextHit=Time.time+.22f;
             if(!heavy && Time.time>=nextThunder)
             {
                 nextThunder=Time.time+.85f;
-                Play("Rupture",.41f,pan);
+                Play("Rupture",.41f*level,pan);
                 return;
             }
             int n=bursts++%4;
-            Play(n==3?"Burst":"Crack"+n,heavy?.48f:.29f,pan);
+            Play(n==3?"Burst":"Crack"+n,(heavy?.48f:.29f)*level,pan);
         }
 
         public void Walk(float meters,bool stone)

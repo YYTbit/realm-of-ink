@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d1785e796ae09c04db964e77137d15cf, type: 3}
   m_Name: IP_Default
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   displayName: Default
   lightColor: {r: 0.922, g: 0.886, b: 0.816, a: 1}
   midColor: {r: 0.537, g: 0.518, b: 0.467, a: 1}

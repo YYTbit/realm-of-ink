@@ -6,9 +6,9 @@
 
 ## 先运行集成版
 
-打开 [CombatJourney.unity](CombatJourney.unity) 作为唯一初始场景，点击 Play 后按 **F8** 可自动演示到结算。手动模式下按 **B**，按住鼠标左键连接两岸金环，松开生成桥梁，Esc 取消。按 W 过桥，靠近金印按 E，按 R 开门后走到青色圆台。战斗操作见下表。胜负画面可按回车返回庭院，或按 T 直接重试战斗。
+启动 [CombatJourney.unity](CombatJourney.unity)，F8 自动演示三场战斗。手动游玩时左键绘制，右键交互，详见 [Windows 操作](../../../../release/README.md)。按 F9 进入下述独立实验。
 
-[集成验证与操作说明](../../../../demo/combat/integration/README.md) · [战斗到结算实录](../../../../demo/combat/integration/CombatJourney.mp4) · [离线演示页](../../../../demo/combat/integration/index.html)
+早期版本的 [集成验证与操作说明](../../../../demo/combat/integration/README.md) · [战斗到结算实录](../../../../demo/combat/integration/CombatJourney.mp4) · [离线演示页](../../../../demo/combat/integration/index.html)
 
 ## 单独运行 CombatLab
 

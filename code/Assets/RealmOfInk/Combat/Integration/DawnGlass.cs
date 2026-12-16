@@ -10,16 +10,15 @@ namespace RealmOfInk.Combat.Integration
         Mesh mesh;
         Material surface;
         GameObject panel;
-        bool dawn,scroll;
+        bool dawn;
 
-        public void Show(Camera view,float time,bool ending=false)
+        public void Show(Camera view,float time)
         {
             if(SystemInfo.graphicsDeviceType==GraphicsDeviceType.Null) return;
-            if(!dawn || ending && !scroll)
+            if(!dawn)
             {
                 Dispose();
                 dawn=true;
-                scroll=ending;
                 var previous=view.targetTexture;
                 var active=RenderTexture.active;
                 plate=new RenderTexture(1600,Mathf.Clamp(Mathf.RoundToInt(1600/view.aspect),600,1920),24);
@@ -31,7 +30,6 @@ namespace RealmOfInk.Combat.Integration
                 finally { view.targetTexture=previous; RenderTexture.active=active; }
                 surface=new Material(Resources.Load<Shader>("Splinter"));
                 surface.SetTexture("_Plate",plate);
-                surface.SetFloat("_Scroll",ending?1:0);
                 panel=new GameObject("Shanhe",typeof(MeshFilter),typeof(MeshRenderer));
                 panel.transform.SetParent(view.transform,false);
                 panel.transform.localPosition=Vector3.forward;
@@ -39,10 +37,10 @@ namespace RealmOfInk.Combat.Integration
                 renderer.shadowCastingMode=ShadowCastingMode.Off;
                 renderer.receiveShadows=false;
                 renderer.sharedMaterial=surface;
-                mesh=Cut(ending?1:19,ending?1:12);
+                mesh=Cut(19,12);
                 panel.GetComponent<MeshFilter>().sharedMesh=mesh;
             }
-            if(!ending && time>=1.36f)
+            if(time>=1.36f)
             {
                 if(panel) Dispose();
                 return;

@@ -14,26 +14,37 @@ namespace RealmOfInk.Combat.Integration
         readonly FaultTower[] towers=new FaultTower[2];
         readonly StormArc[] arcs=new StormArc[5];
         readonly StarShower shower;
+        readonly SkyAttack attack;
+        readonly GuardianBurst burst;
+        int lastHit;
+        public float Recoil=>burst.Recoil;
         readonly Echoes sound;
         readonly InkRelief[] waves=new InkRelief[8];
         readonly Material waveMaterial=new Material(Resources.Load<Shader>("InkWave"));
         readonly Vector3[] last=new Vector3[StormPack.Count];
         StormPack tracked;
         int cursor;
-        const int Kun=5, Meteor=6, Tower=12, School=28;
+        const int Tower=12, School=28;
+        readonly System.Collections.Generic.List<Facade> buildings=new();
+        public void Register(Transform model)=>buildings.Add(new Facade(model,root));
+        public float LastDiameter { get; private set; }
+        public bool Intact=>towers[0].Intact && towers[1].Intact && buildings.Count>=5 && buildings.TrueForAll(b=>b.Intact);
         public int Impacts { get; private set; }
-        public bool DrawnHit { get; set; }
+
         public int LastTarget { get; private set; }=-1;
         readonly Material fire=new Material(Resources.Load<Shader>("Cinder"));
         float flash;
         Vector3 blast;
+        Color flare;
         int hits;
-        public int Damage=>towers[0].Broken+towers[1].Broken;
+
         public int Triangles { get; private set; }
 
         public StormView(Studio art,Transform parent,Transform night,StarShower debris,Echoes audio)
         {
             root=parent;shower=debris;sound=audio;
+            attack=new SkyAttack(art,root);
+            burst=new GuardianBurst(art,root);
             effects=Joint(root,"Wave effects");
             for(int i=0;i<waves.Length;i++) waves[i]=new InkRelief(waveMaterial,effects);
             for(int i=0;i<2;i++) towers[i]=new FaultTower(art,night,2*i-1);
@@ -46,36 +57,18 @@ namespace RealmOfInk.Combat.Integration
             warning.gameObject.SetActive(false);
             guard=art.Circle(root,Teal,1.36f,.08f).transform;
             guard.gameObject.SetActive(false);
-            for(int i=2;i<16;i++)
-            {
-                float z=3.25f*i;
-                for(int side=-1;side<=1;side+=2)
-                {
-                    float lane=side*(i<7?3.08f:4.65f);
-                    var post=Joint(night,"Signal beacon",-z,0,lane);
-                    art.Part(post,Ink,0,.52f,0,.21f,1.04f,.21f,6);
-                    art.Part(post,side<0?Teal:"FF347E",0,.74f,0,.23f,.46f,.23f,6);
-                    art.Part(post,Gold,0,1.03f,0,.26f,.045f,.26f,6);
-                    if(i==6 || i==8 || i==15)
-                    {
-                        var arch=art.Circle(post,side<0?Teal:Gold,.49f,.021f);
-                        arch.transform.localPosition=Vector3.up*1.83f;
-                        arch.transform.localRotation=Quaternion.Euler(0,0,90);
-                        art.Part(post,Teal,0,1.83f,0,.18f,.42f,.18f,6,.09f);
-                    }
-                    if(i<7) art.Part(post,side<0?Teal:"FF347E",-1.62f,.019f,0,3.15f,.02f,.026f);
-                }
-            }
         }
 
-        public void Draw(SigilReader reader,Camera view)
+        public void Draw(SigilReader reader,Camera view,Vector3? target=null)
         {
             for(int i=0;i<waves.Length && waves[cursor].Active;i++) cursor=(cursor+1)%waves.Length;
             var wave=waves[cursor];
             cursor=(cursor+1)%waves.Length;
             var eye=effects.InverseTransformPoint(view.transform.position);
-            var facing=Quaternion.Inverse(effects.rotation)*view.transform.rotation;
+            var aim=target.HasValue?Quaternion.LookRotation(target.Value-view.transform.position):view.transform.rotation;
+            var facing=Quaternion.Inverse(effects.rotation)*aim;
             wave.Launch(reader,eye,facing);
+            if(Application.isEditor || Debug.isDebugBuild) Debug.Log($"Ink eye={eye} dir={wave.Direction}");
             Triangles=wave.Triangles;
             sound.Play("Ink",.4f);
         }
@@ -86,8 +79,9 @@ namespace RealmOfInk.Combat.Integration
             tracked=null;
         }
 
-        public void Travel(float dt,SkyRift rift,StormPack pack,Transform kun,Transform[] stars)
+        public void Travel(float dt,StormPack pack)
         {
+            attack.Advance(pack!=null && !pack.Cleared && !pack.Failed && pack.Warning[pack.Focus]>0?pack.Attack:null,root);
             if(pack!=tracked)
             {
                 tracked=pack;
@@ -97,45 +91,35 @@ namespace RealmOfInk.Combat.Integration
             {
                 if(!wave.Active) continue;
                 wave.BeginStep(dt);
-                if(pack==null && !rift.Clear)
-                {
-                    wave.Check(Kun,new Bounds(kun.localPosition,new Vector3(2.76f,2.48f,1.1f)));
-                    for(int k=rift.Broken;k<stars.Length;k++)
-                        wave.Check(Meteor+k,new Bounds(stars[k].localPosition,Vector3.one*.73f));
-                }
                 if(pack!=null && !pack.Failed)
+                {
+                    if(pack.Attack.Serial>0 && !pack.Cleared && (pack.Warning[pack.Focus]==0 || pack.Attack.Broken) &&
+                       wave.Threatens(pack.Position[pack.Focus]) && pack.Charge.Evade(wave.Direction,-pack.Position[pack.Focus]))
+                        Debug.Log("Evade "+pack.Site);
                     for(int i=0;i<StormPack.Count;i++)
                         if(pack.Health[i]>0)
-                            wave.Check(i,new Bounds(last[i],pack.North?new Vector3(4.86f,5.5f,3.68f):new Vector3(3.3f,3.2f,2.4f)),
+                            wave.Check(i,new Bounds(last[i],pack.North?new Vector3(2.46f,2.75f,2.3f):new Vector3(4.1f,2.64f,2.84f)),
                                        pack.Position[i]-last[i]);
-                if(pack!=null && !pack.North && !pack.Cleared)
+                }
+                if(pack!=null && pack.North && !pack.Cleared)
                     for(int side=-1;side<=1;side+=2)
-                        wave.Check(pack.Focus,new Bounds(last[pack.Focus]+new Vector3(side*2.8f,.72f,.5f),
-                            new Vector3(3.4f,2.13f,1.8f)),pack.Position[pack.Focus]-last[pack.Focus]);
+                        wave.Check(pack.Focus,new Bounds(last[pack.Focus]+new Vector3(-.57f,.61f,side*2.7f),
+                            new Vector3(2.1f,2.15f,3.42f)),pack.Position[pack.Focus]-last[pack.Focus]);
                 if(pack==null || (!pack.North && !pack.Cleared))
                     for(int i=0;i<towers.Length;i++) towers[i].Check(wave,Tower+8*i);
-                wave.Check(School,new Bounds(new Vector3(0,5.31f,21.16f),new Vector3(23.6f,10.62f,6.97f)));
-                for(int side=-1;side<=1;side+=2)
-                    wave.Check(School,new Bounds(new Vector3(side*9.38f,5.9f,17.92f),new Vector3(3.9f,11.8f,2.55f)));
                 CheckCampus(wave);
+                wave.Intercept(attack,this);
                 wave.FinishStep();
+                if(wave.Target>=100) continue;
                 int hit=wave.Target;
                 if(hit<0) continue;
-                LastTarget=hit;
-                Impacts++;
-                if(hit>=Tower && hit<School) towers[(hit-Tower)/8].BreakFloor((hit-Tower)%8);
-                if(hit<Kun)
+
+                if(hit<StormPack.Count)
                 {
                     pack.Cast(hit,false,false,wave.Lines,wave.Closed);
                     if(wave.Closed) sound.Play("Veil",.19f);
                 }
-                if(!rift.Clear && hit<School)
-                {
-                    DrawnHit=true;
-                    rift.ClearDrawnWave();
-                    if(rift.Clear) Debug.Log("Journey awakening complete");
-                }
-                Detonate(wave.Contact,true);
+                Impact(wave);
             }
             if(pack!=null) pack.Position.CopyTo(last,0);
         }
@@ -143,75 +127,112 @@ namespace RealmOfInk.Combat.Integration
         // The campus geometry stays in the same coordinate frame through the final encounter.
         void CheckCampus(InkRelief wave)
         {
-            void Wall(Vector3 center,Vector3 size)
-            {
-                wave.Check(School+1,new Bounds(root.InverseTransformPoint(center),new Vector3(size.z,size.y,size.x)));
-            }
-            Wall(new Vector3(0,5,22.5f),new Vector3(20,10,5));
-            if(!GateOpen) Wall(new Vector3(0,2.82f,7),new Vector3(7.15f,5.65f,.85f));
-            Wall(new Vector3(0,5.98f,7),new Vector3(8.63f,.7f,1.8f));
-            for(int side=-1;side<=1;side+=2)
-            {
-                Wall(new Vector3(7.35f*side,2.3f,7),new Vector3(7.55f,4.6f,1.12f));
-                Wall(new Vector3(11.26f*side,2.3f,0),new Vector3(.45f,4.6f,44));
-            }
+            for(int i=0;i<buildings.Count;i++) buildings[i].Check(wave,School+i);
+        }
+
+        void Impact(InkRelief wave)
+        {
+            LastTarget=wave.Target;
+            Impacts++;
+            LastDiameter=BrushCurve.Diameter(wave.Charge);
+
+            Detonate(wave.Contact-wave.Direction*(LastTarget>=School?.21f:.04f),wave.Charge>=.42f,wave.Charge,wave.Direction);
+        }
+
+        public string Feedback { get; private set; }
+        public float ClashTime { get; private set; }
+        public void ClashAt(InkRelief wave,Clash result,Pattern shape)
+        {
+            Feedback=result==Clash.InkBreaks?"笔势已散":result==Clash.EnemyBreaks?"破招    穿透":"双招相消";
+            ClashTime=.72f;
+            Detonate(wave.Contact,false,.16f+.4f*wave.Charge,wave.Direction);
+            Debug.Log($"Clash {shape} {result}");
         }
 
         public void JoinHall(Transform stage,Vector3 boss,bool retry)
         {
             if(retry) ResetWaves();
-            hall=stage;
+            hall=stage;lastHit=0;
             lastBoss=root.InverseTransformPoint(stage.TransformPoint(boss));
+        }
+
+        public void Land(Volley v,bool dragon,bool hurt)
+        {
+            if(v.Broken) return;
+            Vector3 at=v.At(0,1);
+            if(dragon) at=root.InverseTransformPoint(hall.TransformPoint(at));
+            burst.Hit(at,v,hurt);
+            blast=at;flare=burst.Tone;
+            flash=hurt?.41f:.32f;
+            shower.Emit(hits++%6,at,1);
+            sound.Boom(0,true,hurt?1.19f:.82f);
+        }
+
+        public void DragonLanding(Encounter fight)
+        {
+            if(lastHit==fight.Landed) return;
+            lastHit=fight.Landed;
+            Land(fight.Attack,true,fight.DirectHit);
         }
 
         public void HallStep(Encounter fight,float dt)
         {
-            var boss=root.InverseTransformPoint(hall.TransformPoint(fight.Boss));
+            attack.Advance(!fight.Finished && fight.State==Beast.Warn?fight.Attack:null,hall);
+            var boss=root.InverseTransformPoint(hall.TransformPoint(fight.DragonHead));
             foreach(var wave in waves)
             {
                 if(!wave.Active) continue;
                 wave.BeginStep(dt);
-                if(!fight.Finished) wave.Check(0,new Bounds(lastBoss+Vector3.up*2.36f,new Vector3(3.05f,4.72f,2.75f)),boss-lastBoss);
+                if(fight.Attack.Serial>0 && fight.State==Beast.Recover && wave.Threatens(boss) &&
+                   fight.ChargeAttack.Evade(hall.InverseTransformDirection(root.TransformDirection(wave.Direction)),-fight.Boss))
+                    Debug.Log("Evade Dragon");
+                if(!fight.Finished) wave.Check(0,new Bounds(lastBoss,new Vector3(4.52f,4.32f,4.52f)),boss-lastBoss);
                 CheckCampus(wave);
+                wave.Intercept(attack,this);
                 wave.FinishStep();
+                if(wave.Target>=100) continue;
                 if(wave.Target<0) continue;
                 if(wave.Target==0) fight.InkImpact(wave.Closed);
-                Detonate(wave.Contact,true);
+                Impact(wave);
             }
             lastBoss=boss;
+
         }
 
-        public void BreakTower(int index,bool heavy)
+        public void Detonate(Vector3 point,bool heavy,float power=-1,Vector3 approach=default)
         {
-            int side=index<3?0:1;
-            Vector3 point=towers[side].Break();
-            Detonate(point,heavy);
-        }
-
-        public void Detonate(Vector3 point,bool heavy)
-        {
-            blast=point;
-            flash=heavy?.34f:.16f;
-            arcs[hits%5].Fire(point,heavy);
-            shower.Emit(hits++%6,point);
-            sound.Boom((point.x<-12?point.z:point.x)*.11f,heavy);
+            blast=point;flare=new Color(1,.46f,.12f);
+            float charge=power<0?(heavy?.51f:.15f):power;
+            flash=.13f+.34f*charge;
+            arcs[hits%5].Fire(point,charge,approach);
+            shower.Emit(hits++%6,point,charge);
+            sound.Boom((point.x<-12?point.z:point.x)*.11f,heavy,.54f+.65f*charge);
         }
 
         public void Tick(StormPack pack,Vector3 travel,float transit,float dt,Camera camera)
         {
-            foreach(var tower in towers) tower.Tick(dt);
+
+            ClashTime=Mathf.Max(0,ClashTime-dt);
             foreach(var arc in arcs) arc.Tick(dt);
+            burst.Tick(dt);
+            if(Recoil>0)
+            {
+                float kick=Mathf.Sin((1-Recoil)*Mathf.PI)*Recoil;
+                camera.transform.rotation*=Quaternion.Euler(kick*19,0,kick*8);
+            }
             flash=Mathf.Max(0,flash-dt);
             Vector3 world=root.TransformPoint(blast);
+            Shader.SetGlobalColor("_ElementFlare",flare);
             Shader.SetGlobalVector("_StormFlash",new Vector4(world.x,world.y,world.z,flash*flash*21));
             if(flash>0)
                 camera.transform.position+=camera.transform.right*(.072f*flash*Mathf.Sin(95*flash))+Vector3.up*(.09f*flash*Mathf.Sin(153*flash));
             if(pack==null) return;
             Models.Patrol(pack,travel);
+
             guard.gameObject.SetActive(!pack.Cleared && pack.Guard>0);
             guard.localPosition=travel+Vector3.up*.35f;
             int i=pack.Focus;
-            warning.gameObject.SetActive(!pack.Cleared && pack.Warning[i]>0);
+            warning.gameObject.SetActive(!pack.Cleared && pack.Warning[i]>0 && !pack.Attack.Broken);
             warning.localPosition=pack.Target[i]+Vector3.up*.06f;
             warning.localScale=Vector3.one*pack.Radius(i)*(.93f+.07f*Mathf.Cos(36*pack.Warning[i]));
         }
@@ -219,6 +240,8 @@ namespace RealmOfInk.Combat.Integration
         {
             Shader.SetGlobalFloat("_CampusDay",0);
             Models.Dispose();
+            burst.Dispose();
+
             foreach(var wave in waves) wave.Dispose();
             if(effects) Object.Destroy(effects.gameObject);
             Object.Destroy(waveMaterial);

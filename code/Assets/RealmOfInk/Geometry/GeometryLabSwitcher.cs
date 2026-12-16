@@ -14,7 +14,8 @@ namespace RealmOfInk.Geometry
         private Quaternion overviewRotation;
         private float overviewNear;
         private bool closeUp;
-        private BrushViewer viewer;
+        private BrushViewer viewer, building;
+        public Func<Transform,Transform> MakeBuilding {get;set;}
         private GameObject brushCamera;
         private GameObject bridge;
         private GameObject bridgeCamera;
@@ -66,6 +67,8 @@ namespace RealmOfInk.Geometry
                 ShowView(4);
             else if (Input.GetKeyDown(KeyCode.Alpha5) || Input.GetKeyDown(KeyCode.Keypad5))
                 ShowView(5);
+            else if (Input.GetKeyDown(KeyCode.Alpha6) || Input.GetKeyDown(KeyCode.Keypad6))
+                ShowView(6);
             else if (courtyard.activeSelf && Input.GetKeyDown(KeyCode.H))
                 ToggleHall();
         }
@@ -101,8 +104,18 @@ namespace RealmOfInk.Geometry
             bridge.AddComponent<BridgeDrawing>().Initialize(camera);
         }
 
-        private void ShowView(int view)
+        public void ShowView(int view)
         {
+            if(view==6 && MakeBuilding==null) return;
+            if(view==6 && !building)
+            {
+                var root=new GameObject("Hall study");
+                var camera=Instantiate(primitiveCamera,root.transform);
+                camera.SetActive(true);
+                building=root.AddComponent<BrushViewer>();
+                building.Initialize(camera.GetComponent<Camera>(),MakeBuilding);
+            }
+            if(building) building.gameObject.SetActive(view==6);
             if (closeUp) ToggleHall();
             if (view == 3 && !bridge) CreateBridge();
             primitives.SetActive(view == 1);

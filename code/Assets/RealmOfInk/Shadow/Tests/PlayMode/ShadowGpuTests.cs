@@ -29,6 +29,24 @@ namespace RealmOfInk.Shadow.Tests
             }
         }
 
+        // In batch PlayMode a camera without a render target can skip its backbuffer pass.
+        private static void RenderLabFrame()
+        {
+            var camera = Object.FindFirstObjectByType<Camera>();
+            var previous = camera.targetTexture;
+            var frame = RenderTexture.GetTemporary(256, 160, 24);
+            try
+            {
+                camera.targetTexture = frame;
+                camera.Render();
+            }
+            finally
+            {
+                camera.targetTexture = previous;
+                RenderTexture.ReleaseTemporary(frame);
+            }
+        }
+
         [UnityTest]
         public IEnumerator F4LabUsesOneLightAndPreservesCubePlacement()
         {
@@ -48,6 +66,7 @@ namespace RealmOfInk.Shadow.Tests
             Assert.That(light != null && light.isActiveAndEnabled, Is.True);
             var cube = GameObject.Find("PhongCube").transform;
             Assert.That(Vector3.Distance(cube.position, new Vector3(1.1f, 1.1f, 0)), Is.LessThan(.001f));
+            RenderLabFrame();
             Assert.That(map.TryGetFrame(out var first), Is.True);
             Assert.That(first.DepthTexture.width, Is.EqualTo(1024));
             Assert.That(map.DrawCount, Is.EqualTo(3));
@@ -104,6 +123,7 @@ namespace RealmOfInk.Shadow.Tests
             yield return SceneManager.LoadSceneAsync("LightingShadowLab");
             yield return null; yield return null;
             var reloaded = Object.FindFirstObjectByType<CustomShadowMap>();
+            RenderLabFrame();
             Assert.That(reloaded != null && reloaded.TryGetFrame(out _), Is.True);
             Assert.That(reloaded.GetComponents<ShadowLabControls>().Length, Is.EqualTo(1));
             Assert.That(reloaded.GetComponents<JointShadowBinding>().Length, Is.EqualTo(1));

@@ -2,7 +2,8 @@
 
 | 资源 | 来源与许可 | 用途 |
 |---|---|---|
-| 鲲、鹏、麒麟、盘古 | 原创 [Blender 脚本](../tools/art/shanhai.py) | 用 Blender 4.5.18 LTS 执行 `blender -b --factory-startup --python tools/art/shanhai.py`，生成 `artifacts/foundry/Shanhai.blend` 与 Unity 读取的 `Shanhai.bytes`。包含关节支点、位置、法线、颜色和三角形索引。 |
+| 红棉镇灵兽、大鹏、苍龙 | 原创 [Blender 脚本](../tools/art/shanhai.py) | 用 Blender 4.5.18 LTS 执行 `blender -b --factory-startup --python tools/art/shanhai.py`，生成 `artifacts/foundry/Shanhai.blend` 与 Unity 读取的 `Shanhai.bytes`。包含关节支点、位置、法线、颜色和三角形索引。 |
+| 校园、学生、右手毛笔与法术 | 原创 [Blender 脚本](../tools/art/lingnan.py) | 执行 `blender -b --factory-startup --python tools/art/lingnan.py` 生成 Lingnan.blend、Scholar.blend 和游戏数据 Lingnan.bytes。建筑比例和布局服务于关卡。外形参考[怀士堂](https://wgb.sysu.edu.cn/article/194)、[学院主页](https://cse.sysu.edu.cn/)与[校园资料](https://cse.sysu.edu.cn/node/1343)。参考照片未打包。 |
 | 校园基础网格导出 | [meshoptimizer 1.3.0](https://github.com/zeux/meshoptimizer)，MIT | 构建时按关节优化三角形与顶点访问顺序。 |
 | 东校园雨景贴图 | Poly Haven 的 [Stone Tiles 03](https://polyhaven.com/a/stone_tiles_03)、[Brick Wall 001](https://polyhaven.com/a/brick_wall_001)、[Bark Brown 02](https://polyhaven.com/a/bark_brown_02)，[CC0](https://polyhaven.com/license) | Monsoon 目录保留原始 1K JPG。三组使用颜色与 OpenGL 法线贴图，石板和砖墙另有遮蔽、粗糙度、金属度合并贴图。 |
 | 金乌与日轮 | 原创 [Blender 脚本](../tools/art/solar_bird.py)、[日轮和莲座](../site/art/sunbird.mjs) | 用 Blender 4.5.18 LTS 在后台运行脚本，保存可编辑模型并输出三角网格。网页和 Unity 共用导出数据。 |

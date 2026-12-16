@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d1785e796ae09c04db964e77137d15cf, type: 3}
   m_Name: IP_Nature
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   displayName: Nature
   lightColor: {r: 0.863, g: 0.898, b: 0.816, a: 1}
   midColor: {r: 0.443, g: 0.514, b: 0.427, a: 1}

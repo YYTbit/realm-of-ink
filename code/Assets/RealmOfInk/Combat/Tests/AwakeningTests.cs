@@ -8,22 +8,22 @@ namespace RealmOfInk.Combat.Tests
         [Test]
         public void CampusEncountersHaveOneIndependentTargetPerSite()
         {
-            var peng=new StormPack(CampusSite.School);
-            var qilin=new StormPack(CampusSite.Gate);
+            var kapok=new StormPack(CampusSite.School);
+            var peng=new StormPack(CampusSite.Gate);
+            Assert.AreEqual(1,kapok.Alive);
             Assert.AreEqual(1,peng.Alive);
-            Assert.AreEqual(1,qilin.Alive);
-            Assert.Greater(peng.Position[peng.Focus].z,6);
-            Assert.Less(qilin.Position[qilin.Focus].x,-35);
-            for(int i=0;i<7;i++) Assert.IsTrue(peng.Cast(peng.Focus,false,false,1));
-            Assert.IsTrue(peng.Cleared);
-            Assert.IsFalse(peng.Cast(peng.Focus,false,false,1));
-            Assert.AreEqual(qilin.MaxHealth,qilin.Health[qilin.Focus]);
-            Assert.IsFalse(qilin.Cleared);
-            qilin.Step(.5f,Vector3.up*4);
+            Assert.Greater(kapok.Position[kapok.Focus].z,6);
+            Assert.Less(peng.Position[peng.Focus].x,-35);
+            for(int i=0;i<kapok.MaxHealth/6;i++) Assert.IsTrue(kapok.Cast(kapok.Focus,false,false,1));
+            Assert.IsTrue(kapok.Cleared);
+            Assert.IsFalse(kapok.Cast(kapok.Focus,false,false,1));
+            Assert.AreEqual(peng.MaxHealth,peng.Health[peng.Focus]);
+            Assert.IsFalse(peng.Cleared);
+            peng.Step(.5f,Vector3.up*4);
             var grounded=new StormPack(CampusSite.Gate);
             grounded.Step(.5f,Vector3.zero);
-            Assert.AreEqual(grounded.Position[grounded.Focus],qilin.Position[qilin.Focus]);
-            Assert.That(qilin.Position[qilin.Focus].y,Is.InRange(3.16f,4.14f));
+            Assert.AreEqual(grounded.Position[grounded.Focus],peng.Position[peng.Focus]);
+            Assert.That(peng.Position[peng.Focus].y,Is.InRange(3.16f,4.14f));
         }
 
         [Test]

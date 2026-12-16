@@ -44,7 +44,7 @@ namespace RealmOfInk.Combat
         public float Rooted { get; private set; }
         public bool Second { get; private set; }
         public bool Finished => Health <= 0 || HP <= 0;
-        public float Warning => Second ? .82f : 1.08f;
+        public float Warning => OnCampus ? (Attack.Close?.54f:Second?.58f:.64f) : Second ? .82f : 1.08f;
         public float Radius => Second ? 1.92f : 3.48f;
         public bool Heavy => Action == Move.Heavy;
         public bool Swing => Heavy || Action == Move.Light;
@@ -91,8 +91,12 @@ namespace RealmOfInk.Combat
         Vector3 Constrain(Vector3 point,float radius)
         {
             if(!OnCampus) return Vector3.ClampMagnitude(point,Arena-radius);
-            return new Vector3(Mathf.Clamp(point.x,-10.25f+radius,10.25f-radius),0,
-                               Mathf.Clamp(point.z,-5.6f+radius,6.25f-radius));
+            return CampusLimit(point,radius);
+        }
+        public static Vector3 CampusLimit(Vector3 point,float radius)
+        {
+            return new Vector3(Mathf.Clamp(point.x,-33+radius,33-radius),0,
+                               Mathf.Clamp(point.z,-4.7f+radius,34.7f-radius));
         }
 
         void Pose(Move next)
@@ -192,14 +196,16 @@ namespace RealmOfInk.Combat
                 }
             }
             if (Finished) return;
+            if(OnCampus) Soar();
             Think();
             // Resolve the two discs, including the case of a dash against the arena rim.
+            if(OnCampus) Player+=launch.Step(Step);
             Vector3 axis = Player - Boss;
             if (axis.sqrMagnitude < 1e-8f) axis = -Facing;
-            if (Touch(Player, PlayerRadius, Boss, BossRadius))
+            if (!ChargeAttack.Flying && (!OnCampus || Mathf.Abs(DragonHead.y-Body.y-1)<2.8f) && Touch(Player, PlayerRadius, Boss, BossRadius))
                 Player = Boss + axis.normalized * (PlayerRadius + BossRadius);
             Player = Constrain(Player,PlayerRadius);
-            if (Touch(Player, PlayerRadius, Boss, BossRadius))
+            if (!ChargeAttack.Flying && (!OnCampus || Mathf.Abs(DragonHead.y-Body.y-1)<2.8f) && Touch(Player, PlayerRadius, Boss, BossRadius))
                 Boss = Player - (Player - Boss).normalized * (PlayerRadius + BossRadius);
             if(OnCampus) Boss=Constrain(Boss,BossRadius);
         }
@@ -249,15 +255,55 @@ namespace RealmOfInk.Combat
             {
                 if (Rooted > 0) dir = Vector3.zero;
                 Pose(dir.sqrMagnitude > .01f ? Move.Run : Move.Idle);
-                Player = Constrain(Player+dir*(5*Step),PlayerRadius);
+                Player = Constrain(Player+dir*((OnCampus?(Altitude>.5f?14:8):5)*Step),PlayerRadius);
             }
         }
 
         public float Altitude { get; private set; }
-        public Vector3 Body=>Player+Vector3.up*Altitude;
+        RealmOfInk.Shared.LaunchArc launch;
+        float airTime,dragonY=5.35f;
+        public Vector3 DragonHead=>Boss+Vector3.up*dragonY;
+        public float MarkHeight { get; private set; }
+        public Vector3 Mark=>Target+Vector3.up*MarkHeight;
+        public readonly Volley Attack=new();
+        public readonly Rush ChargeAttack=new(2.35f);
+        int phaseAttacks;
+        bool Contact()=>Attack.Close?ChargeAttack.Touch(Attack.Shape,Body):Attack.Hits(Body);
+        void FlyTo(Vector3 point)
+        {
+            Boss=Vector3.ProjectOnPlane(point,Vector3.up);
+            dragonY=point.y;
+        }
+        public bool Blocked { get; private set; }
+        public int Landed { get; private set; }
+        public bool DirectHit { get; private set; }
+        void Soar()
+        {
+            airTime+=Step;
+            ChargeAttack.Tick(Step);
+            if(ChargeAttack.Flying && (State==Beast.Warn || State==Beast.Strike || State==Beast.Recover))
+            {
+                FlyTo(State==Beast.Warn?ChargeAttack.Windup(Attack.Shape,Clock/Warning):ChargeAttack.Exit(Attack.Shape));
+                return;
+            }
+            float lift=Second?9:5.4f;
+            float wave=1.4f*Mathf.Sin(airTime*1.13f);
+            dragonY=Mathf.MoveTowards(dragonY,Mathf.Clamp(Altitude+lift+wave,4,34),Step*8);
+            if(ChargeAttack.Evasion.sqrMagnitude>.01f)
+            {
+                Boss+=Vector3.ProjectOnPlane(ChargeAttack.Evasion,Vector3.up)*Step*3.1f;
+                return;
+            }
+            if(State==Beast.Warn || State==Beast.Strike || State==Beast.Stagger) return;
+            var offset=new Vector3(Mathf.Sin(airTime*.69f)*16,0,15+Mathf.Cos(airTime*.63f)*7);
+            var goal=Constrain(Player*.58f+offset,BossRadius);
+            float speed=airTime<1.4f?1.3f:Second?7.8f:6.5f;
+            Boss=Vector3.MoveTowards(Boss,goal,Step*speed);
+        }
+        public Vector3 Body=>Player+Vector3.up*(Altitude+launch.Height);
         public void Lift(float meters)
         {
-            if(!Finished) Altitude=Mathf.Clamp(Altitude+meters,0,7.5f);
+            if(!Finished) Altitude=Mathf.Clamp(Altitude+meters,0,OnCampus?32:7.5f);
         }
 
         public void InkImpact(bool loop)
@@ -291,10 +337,11 @@ namespace RealmOfInk.Combat
             else if (!Second && Health <= MaxBoss / 2)
             {
                 Second = true;
+                phaseAttacks=0;
                 poise = 0;
                 Enter(Beast.Transform);
             }
-            else if ((poise += force) >= 5 && State != Beast.Strike)
+            else if (!OnCampus && (poise += force) >= 5 && State != Beast.Strike)
             {
                 poise = 0;
                 Enter(Beast.Stagger);
@@ -306,7 +353,18 @@ namespace RealmOfInk.Combat
             switch (State)
             {
                 case Beast.Pursue:
-                    if (Vector3.Distance(Player, Boss) <= (Second ? 8 : 3.1f))
+                    if(OnCampus)
+                    {
+                        if(Clock<(Attack.Serial==0 && !Second?1f:.04f)) break;
+                        Target=Player;
+                        MarkHeight=Altitude;
+                        Blocked=false;
+                        bool close=phaseAttacks++%3!=0 && Vector3.Distance(DragonHead,Mark)<29;
+                        Attack.Launch(Second?Pattern.Thunder:Pattern.Breath,DragonHead,Mark,close);
+                        ChargeAttack.Begin(Attack,DragonHead,Mark,Vector3.back);
+                        Enter(Beast.Warn);
+                    }
+                    else if (Vector3.Distance(Player, Boss) <= (Second ? 8 : 3.1f))
                     {
                         Target = Second ? Player : Boss;
                         Enter(Beast.Warn);
@@ -318,36 +376,52 @@ namespace RealmOfInk.Combat
                     }
                     break;
                 case Beast.Warn:
+                    if(OnCampus) Attack.Progress=Mathf.Clamp01(Clock/Warning);
                     if (Clock >= Warning) Enter(Beast.Strike);
                     break;
                 case Beast.Strike:
-                    if (!struck && (Second || Altitude<1.2f) && Touch(Player, PlayerRadius, Target, Radius))
+                    if(OnCampus && Landed!=Attack.Serial)
+                    {
+                        Landed=Attack.Serial;
+                        DirectHit=Contact() && !Invincible && Ward<=0;
+                    }
+                    if (!struck && (OnCampus?Clock<=Step && Contact():(Second || Altitude<1.2f) && Touch(Player, PlayerRadius, Target, Radius)))
                     {
                         struck = true;
                         if (!Invincible && Ward > 0)
                         {
+                            Blocked=true;
                             if (--wardPower <= 0) Ward = 0;
                         }
                         else if (!Invincible)
                         {
-                            float damage = Mathf.Min(HP, Second ? 19 : 24);
+                            float damage = Mathf.Min(HP, OnCampus?(Second?37:34):Second ? 19 : 24);
                             HP -= damage;
                             Combo = 0;
                             if(HP<=0) Ward = Flight = 0;
-                            if (Second) Rooted = 1.1f;
-                            recoil = (Player - Boss).normalized * (Second ? 2 : 8);
+                            if (Second && !OnCampus) Rooted = 1.1f;
+                            recoil = (Player - Boss).normalized * (Second?2:8);
+                            if(OnCampus)
+                            {
+                                var away=Attack.Close?ChargeAttack.Heading:Vector3.ProjectOnPlane(Player-Boss,Vector3.up).normalized;
+                                // Deflect along the wall when the entry gate is behind the player.
+                                if((Constrain(Player+away*6,PlayerRadius)-Player).magnitude<3)
+                                    away=Vector3.Lerp(away,Player.x>0?Vector3.left:Vector3.right,.8f).normalized;
+                                recoil=Vector3.zero;
+                                launch.Begin(away,9.6f,5.6f);
+                            }
                             Pose(HP <= 0 ? Move.Dead : Move.Hurt);
                             Damaged?.Invoke(false, damage, Second ? Element.Wood : Element.Earth);
                         }
                     }
-                    if (Clock >= .18f) Enter(Beast.Recover);
+                    if (Clock >= (OnCampus?.08f:.18f)) Enter(Beast.Recover);
                     break;
                 case Beast.Transform:
                     if (Clock >= 1.35f) Enter(Beast.Pursue);
                     break;
                 case Beast.Recover:
                 case Beast.Stagger:
-                    if (Clock >= 1) Enter(Beast.Pursue);
+                    if (Clock >= (OnCampus?Attack.Delay*.82f:1)) Enter(Beast.Pursue);
                     break;
             }
         }

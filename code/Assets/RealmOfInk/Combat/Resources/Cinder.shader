@@ -1,6 +1,6 @@
 Shader "RealmOfInk/Storm cloud"
 {
-    Properties { _Age ("Age", Float)=0 }
+    Properties { _Earth ("Earth", Color)=(1,.7,.5,1) _Dust ("Dust",Float)=0 _Age ("Age", Float)=0 }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
@@ -14,7 +14,8 @@ Shader "RealmOfInk/Storm cloud"
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float _Age;
+            float _Age,_Dust;
+            float4 _Earth;
             CBUFFER_END
             struct Varying { float4 position:SV_POSITION; float3 at:TEXCOORD0; };
             Varying vert(float3 p:POSITION)
@@ -58,8 +59,13 @@ Shader "RealmOfInk/Storm cloud"
                     float field=(.63-length(p))+.85*(grain-.47);
                     float heat=saturate(field*1.65+.62-1.64*_Age);
                     float a=saturate(field*2.85)*halfWidth*(1.-smoothstep(.4,1.,_Age));
-                    float3 light=lerp(float3(.028,.037,.067),float3(.24,.108,.058),grain);
-                    light+=float3(3.4,.37,.025)*heat*heat+float3(2.2,2.4,.78)*pow(heat,5.);
+                    float3 light=lerp(float3(.0003,.0006,.001),float3(.012,.016,.022),grain);
+                    light+=float3(1.9,1.06,.32)*pow(heat,8.)*(1.-smoothstep(.02,.18,_Age))+float3(.48,.33,.15)*smoothstep(.66,.81,grain);
+                    if(_Dust>.5)
+                    {
+                        light=lerp(float3(.12,.054,.027),_Earth.rgb,saturate(.41+.51*p.y+.52*grain));
+                        a*=.36;
+                    }
                     outColor+=(1.-outColor.a)*float4(light*a,a);
                     if(outColor.a>.98) break;
                 }

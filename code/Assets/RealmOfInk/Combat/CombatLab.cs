@@ -107,13 +107,12 @@ namespace RealmOfInk.Combat
         }
 
         Vector3 entrance=Vector3.back*4;
-        float entranceLift,entryYaw,entryPitch;
+        float entryYaw,entryPitch;
         public void JoinCampus(Camera campusView,Vector3 feet,bool eye)
         {
             view=campusView;
             transform.position=new Vector3(0,.14f,13.3f);
             entrance=transform.InverseTransformPoint(feet);
-            entranceLift=Mathf.Max(0,entrance.y);
             entrance.y=0;
             entryYaw=eye?view.transform.eulerAngles.y:0;
             entryPitch=eye?Mathf.DeltaAngle(0,view.transform.eulerAngles.x):0;
@@ -130,12 +129,11 @@ namespace RealmOfInk.Combat
             Release(ref drawnSword);
             Release(ref drawnShield);
             Strikes=Wounds=ProjectedStrokes=BoundEntities=0;
-            Fight=new Encounter(encounterId,entrance,Vector3.forward*4){OnCampus=ExternalSettlement};
-            if(!playback) Fight.Lift(entranceLift);
+            Fight=new Encounter(encounterId,entrance,Vector3.forward*(ExternalSettlement?11:4)){OnCampus=ExternalSettlement};
             Fight.BossDefeated+=Victory;
             Fight.Damaged+=Damage;
             Steps=0;
-            eyePitch=entryPitch;
+            eyePitch=ExternalSettlement?-14:entryPitch;
             yaw=entryYaw;
             damageTime=endTime=accumulator=0;
             pitch=19;
@@ -173,7 +171,7 @@ namespace RealmOfInk.Combat
             if(enemy) Strikes++;
             else Wounds++;
             (enemy?guardian:student).Flash();
-            damage=(enemy?(ExternalSettlement?"盘古  −":"镇灵兽  −"):"学子  −")+Mathf.RoundToInt(amount);
+            damage=(enemy?(ExternalSettlement?"苍龙  −":"镇灵兽  −"):"学子  −")+Mathf.RoundToInt(amount);
             damageTime=.52f;
         }
 
@@ -351,9 +349,8 @@ namespace RealmOfInk.Combat
                     if(!ExternalSettlement && Input.GetKeyDown(KeyCode.Q)) f.Locked=!f.Locked;
                     if(!ExternalSettlement) for(int i=0;i<5;i++)
                         if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) f.Affinity=(Element)i;
-                    if(ExternalSettlement) f.Lift(((Input.GetKey(KeyCode.Space)?1:0)-(Input.GetKey(KeyCode.C)?1:0))*5*Mathf.Min(.1f,Time.deltaTime));
-                    bool turning=firstPerson ? Cursor.lockState==CursorLockMode.Locked : !f.Locked && Input.GetMouseButton(1);
-                    if(turning && !(ExternalSettlement && (MultiSketch || Input.GetMouseButton(1) || Input.GetMouseButtonUp(1))))
+                    bool turning=firstPerson ? Cursor.lockState==CursorLockMode.Locked : !f.Locked && Input.GetMouseButton(ExternalSettlement?2:1);
+                    if(turning && !(ExternalSettlement && (MultiSketch || Input.GetMouseButton(0) || Input.GetMouseButtonUp(0))))
                     {
                         yaw+=Input.GetAxisRaw("Mouse X")*3;
                         if(firstPerson) eyePitch=Mathf.Clamp(eyePitch-Input.GetAxisRaw("Mouse Y")*2,-78,78);
@@ -364,12 +361,6 @@ namespace RealmOfInk.Combat
                     if(ExternalSettlement)
                     {
                         f.Affinity=f.Second?Element.Fire:Element.Wood;
-                        if(!MultiSketch && Input.GetMouseButton(0))
-                        {
-                            if(f.State==Beast.Warn && f.Warning-f.Clock<=.34f && f.SurgeCooldown<=0 && f.Altitude<1) pending.Surge=true;
-                            else if(f.Spirit>=100) pending.Dragon=true;
-                            else pending.Light=true;
-                        }
                     }
                     else
                     {
@@ -386,7 +377,7 @@ namespace RealmOfInk.Combat
             accumulator+=Mathf.Min(.12f,Time.deltaTime);
             while(accumulator>=Encounter.Step && !f.Finished)
             {
-                var command=Playback?Demo():pending;
+                var command=Playback?(ExternalSettlement?default:Demo()):pending;
                 CastFromCommand(ref command);
                 f.Tick(command);
                 pending.Surge=pending.Dragon=pending.Light=pending.Dodge=pending.Sword=pending.Shield=false;
@@ -422,11 +413,10 @@ namespace RealmOfInk.Combat
 
         void Follow(Encounter f)
         {
-            if(f.Locked && (!firstPerson || Playback)) yaw=Quaternion.LookRotation(f.Boss-f.Player).eulerAngles.y;
+            if((f.Locked || ExternalSettlement && Playback) && (!firstPerson || Playback)) yaw=Quaternion.LookRotation(f.Boss-f.Player).eulerAngles.y;
             if(firstPerson)
             {
-                // Keep the drawing plane visible for the opening two strokes, then track the upper body.
-                float demonstration=ExternalSettlement?Mathf.SmoothStep(5,-21,(Steps-30)/31f):5;
+                float demonstration=ExternalSettlement?Mathf.DeltaAngle(0,Quaternion.LookRotation(f.DragonHead-f.Body-Vector3.up*1.72f).eulerAngles.x):5;
                 PlaceCamera(f.Body+Vector3.up*1.72f,Quaternion.Euler(Playback?demonstration:eyePitch,yaw,0));
                 return;
             }
@@ -437,10 +427,16 @@ namespace RealmOfInk.Combat
             if(f.Locked)
             {
                 Vector3 gap=f.Boss-f.Player;
-                pivot+=gap*.36f;
-                distance=Mathf.Clamp(5.98f+gap.magnitude*.26f,5.6f,12);
+                pivot+=(ExternalSettlement?f.DragonHead-pivot:gap)*.36f;
+                distance=Mathf.Clamp(5.98f+gap.magnitude*(ExternalSettlement?.58f:.26f),5.6f,ExternalSettlement?39:12);
             }
-            PlaceCamera(pivot+q*Vector3.back*distance,q);
+            var eye=pivot+q*Vector3.back*distance;
+            if(ExternalSettlement)
+            {
+                eye.z=Mathf.Clamp(eye.z,-3.58f,34.4f);
+                q=Quaternion.LookRotation(Vector3.Lerp(f.Body+Vector3.up*1.3f,f.DragonHead,.55f)-eye);
+            }
+            PlaceCamera(eye,q);
         }
 
         void PlaceCamera(Vector3 local,Quaternion rotation)
@@ -457,13 +453,14 @@ namespace RealmOfInk.Combat
         void Effects(Encounter f)
         {
             Vector3 up=Vector3.up;
-            bool warn=f.State==Beast.Warn, strike=f.State==Beast.Strike;
-            Show(area.transform,warn||strike,f.Target+up*.075f);
+            bool visible=!ExternalSettlement || !f.Attack.Broken;
+            bool warn=visible && f.State==Beast.Warn, strike=visible && f.State==Beast.Strike;
+            Show(area.transform,warn||strike,f.Mark+up*.075f);
             area.transform.localScale=Vector3.one*f.Radius;
             area.sharedMaterial=art.ColorOf(strike?Pale:Red);
-            Show(fill.transform,warn||strike,f.Target+up*.09f);
+            Show(fill.transform,warn||strike,f.Mark+up*.09f);
             fill.transform.localScale=Vector3.one*f.Radius*(warn?f.Clock/f.Warning:1);
-            Show(vines,f.Second && strike,f.Target);
+            Show(vines,!ExternalSettlement && f.Second && strike,f.Target);
             Show(playerDisc.transform,debug,f.Player+up*.12f);
             Show(bossDisc.transform,debug,f.Boss+up*.13f);
             Show(melee.transform,debug && f.Swing,f.StrikePoint+up*.16f);

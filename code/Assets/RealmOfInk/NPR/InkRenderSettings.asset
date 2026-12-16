@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fae6fcbb5dd4c874088ceb038869c001, type: 3}
   m_Name: InkRenderSettings
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   inkTransition: 0
   transitionOrigin: {x: 0, y: 0, z: 0}
   transitionRadius: 32

@@ -84,7 +84,7 @@ namespace RealmOfInk.NPR.Rendering
                     sourceColor = source.GetColor("_Color");
             }
 
-            runtime.SetTexture(BaseMapId, baseMap);
+            runtime.SetTexture(BaseMapId, baseMap != null ? baseMap : Texture2D.whiteTexture);
             runtime.SetVector(BaseMapSTId,
                 new Vector4(scale.x, scale.y, offset.x, offset.y));
             runtime.SetColor(SourceColorId, sourceColor);
@@ -119,6 +119,8 @@ namespace RealmOfInk.NPR.Rendering
                 !resources.cameraDepthTexture.IsValid())
                 return;
 
+            if (inkMaterial != null && inkMaterial.shader != settings.inkMaterial.shader)
+                ClearMaterials();
             CopyMaterial(ref inkMaterial, settings.inkMaterial);
             CopyMaterial(ref compositeMaterial, settings.compositeMaterial);
 
@@ -253,12 +255,17 @@ namespace RealmOfInk.NPR.Rendering
         {
             CoreUtils.Destroy(inkMaterial);
             CoreUtils.Destroy(compositeMaterial);
+            inkMaterial = compositeMaterial = null;
 
+            ClearMaterials();
+        }
+
+        private void ClearMaterials()
+        {
             foreach (var material in rendererMaterials.Values)
                 CoreUtils.Destroy(material);
 
             rendererMaterials.Clear();
-            inkMaterial = compositeMaterial = null;
         }
 
         private sealed class InkPassData

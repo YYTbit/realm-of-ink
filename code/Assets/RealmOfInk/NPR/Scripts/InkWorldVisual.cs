@@ -12,6 +12,19 @@ namespace RealmOfInk.NPR
         [SerializeField] private string progressProperty = "_InkTransition";
         [SerializeField] private string originProperty = "_TransitionOrigin";
 
+        public void ApplyProfile(GameObject target, string profileName)
+        {
+            if (!settings || !settings.profileLibrary) return;
+            foreach (var profile in settings.profileLibrary.Profiles)
+            {
+                if (!profile || profile.name != profileName) continue;
+                var binding = target.GetComponent<InkProfileAssignment>();
+                if (!binding) binding = target.AddComponent<InkProfileAssignment>();
+                binding.SetProfile(profile);
+                return;
+            }
+        }
+
         public void SetTransition(WorldTransition transition)
         {
             float p = Mathf.Clamp01(transition.Progress);

@@ -12,10 +12,19 @@ namespace RealmOfInk.Combat
         readonly Dictionary<string, Material> paint = new();
         readonly Dictionary<(int,float), Mesh> solids = new();
         readonly Shader shader;
+        BlenderSet set;
+        public BlenderSet Set=>set??=new BlenderSet();
+        public Shader Pigment=>shader;
         Mesh[] parts;
         Material vertexPaint;
         public Transform Model(Transform parent,string name,int index,Vector3 local)
         {
+            if(index<=10 || index>=31 && index<=33)
+            {
+                var body=Set.Place(parent,BlenderSet.Actor(index),name);
+                body.localPosition=local;
+                return body;
+            }
             if(parts==null) ReadModels();
             var t=Joint(parent,name);
             t.localPosition=local;
@@ -58,6 +67,7 @@ namespace RealmOfInk.Combat
         public Studio(Shader pigment) { shader = pigment; }
         public void Dispose()
         {
+            set?.Dispose();
             if(parts!=null) foreach(var part in parts) Object.Destroy(part);
             if(vertexPaint) Object.Destroy(vertexPaint);
             foreach (var item in paint.Values) Object.Destroy(item);

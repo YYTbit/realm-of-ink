@@ -23,9 +23,10 @@ if (-not $proc.WaitForExit(190000)) {
 if ($proc.ExitCode -ne 0) { throw "Player exited $($proc.ExitCode). See $log" }
 $lines = Get-Content -LiteralPath $log -Encoding UTF8
 foreach ($pattern in 'Journey awakening complete','Journey patrol School','Journey patrol Gate','Journey uplink towers=','Journey exit bridgePeak=','Journey settlement id=kapok-court') {
-    if (@($lines | Select-String -SimpleMatch $pattern).Count -ne 2) { throw "Expected two events for $pattern. See $log" }
+    $expected = if ($pattern -like 'Journey settlement*') { 2 } else { 3 }
+    if (@($lines | Select-String -SimpleMatch $pattern).Count -ne $expected) { throw "Expected two events for $pattern. See $log" }
 }
-if (-not ($lines | Select-String -SimpleMatch 'Journey smoke PASS: defeat, retry, victory, restart, victory')) { throw "Missing final result. See $log" }
+if (-not ($lines | Select-String -SimpleMatch 'Journey smoke PASS: defeat, school restart, victory, restart, victory')) { throw "Missing final result. See $log" }
 $errors = $lines | Select-String 'Exception:|Shader error|Journey failure|Failed to load player|is not supported on this GPU'
 if ($errors) { throw "Runtime errors. See $log" }
 if ($Frames) {
@@ -54,9 +55,13 @@ if ($Frames) {
             $count++
         }
     }
-    foreach ($stage in '01-Thunder','02-Rise','03-Bridge','04-Hall','05-Pangu','06-PhaseTwo','07-Cleared','08-Peng','09-Fracture','10-Qilin') {
+    foreach ($stage in '01-Kapok','02-Impact','03-Bridge','04-Hall','05-Dragon','06-PhaseTwo','07-Cleared','08-Flight','09-Fracture','10-Peng') {
         if (-not ($seen[$stage] -and $seen[$stage+'Eye'])) { throw "Missing paired frames for $stage" }
     }
+    foreach ($label in 'HallReality','HallInk','VolleyCrest','VolleyQuill','VolleyBreath','VolleyThunder') {
+        if (-not $seen[$label]) { throw "Missing comparison or volley $label" }
+    }
+    if ((Get-FileHash (Join-Path $framesDir 'HallReality.png')).Hash -eq (Get-FileHash (Join-Path $framesDir 'HallInk.png')).Hash) { throw 'Ink comparison unchanged' }
     Write-Output "Captured $count frames in $framesDir"
 }
 $lines | Select-String 'Journey awakening complete|Journey uplink|Journey exit|Journey settlement|Journey smoke PASS'

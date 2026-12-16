@@ -47,6 +47,14 @@ namespace RealmOfInk.Combat
             mantle=new DragonMantle(art,trunk);
         }
 
+        public void Paint(bool drawing,Vector2 nib,float cast)
+        {
+            if(!arm || !wrist || (!drawing && cast<=0)) return;
+            float flick=Mathf.Sin(cast*Mathf.PI);
+            arm.localRotation=Quaternion.Euler(-65-nib.y*53,65*(nib.x-.5f),16+27*flick);
+            wrist.localRotation=Quaternion.Euler(31+40*flick,-9,23-58*nib.x);
+        }
+
         void Lion(Studio art)
         {
             mask=art.Model(trunk,"Skull",25,new Vector3(0,.53f,1));

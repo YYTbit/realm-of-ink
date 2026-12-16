@@ -69,6 +69,13 @@ namespace RealmOfInk.Editor
             foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes)
                 if (scene.path != JourneyScene && scene.path != MainScene && scene.path != LabScene)
                     scenes.Add(scene);
+            foreach(string relative in new[]{"Scenes/LightingShadowLab","Scenes/GeometryLab","NPR/Scenes/InkLab","Combat/CombatLab","Scenes/LightingLab"})
+            {
+                string path="Assets/RealmOfInk/"+relative+".unity";
+                var existing=scenes.Find(item=>item.path==path);
+                if(existing!=null) existing.enabled=true;
+                else scenes.Add(new EditorBuildSettingsScene(path,true));
+            }
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 

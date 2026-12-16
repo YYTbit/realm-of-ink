@@ -30,6 +30,42 @@ namespace RealmOfInk.Combat
             return true;
         }
 
+        // The moving edge spans a parallelogram a + s*d + t*step. Its
+        // intersection with the triangle plane is a line. Clip that line to
+        // both shapes, then choose the endpoint with the smaller flight time.
+        public static bool Triangle(Vector3 a,Vector3 b,Vector3 step,Vector3 p,Vector3 q,Vector3 r,
+                                    out float time,out Vector3 point)
+        {
+            time=0; point=default;
+            Vector3 n=Vector3.Cross(q-p,r-p),d=b-a;
+            float dn=Vector3.Dot(d,n),vn=Vector3.Dot(step,n);
+            bool solveTime=Mathf.Abs(vn)>Mathf.Abs(dn);
+            float divisor=solveTime?vn:dn;
+            if(Mathf.Abs(divisor)<1e-10f) return false;
+            float start=Vector3.Dot(p-a,n)/divisor;
+            float slope=-(solveTime?dn:vn)/divisor;
+            float lo=0,hi=1;
+            if(!Clip(start-.5f,slope,.500001f,ref lo,ref hi)) return false;
+            Vector3 fixedAxis=solveTime?step:d;
+            Vector3 origin=a+fixedAxis*start;
+            Vector3 delta=(solveTime?d:step)+fixedAxis*slope;
+            for(int k=0;k<3;k++)
+            {
+                Vector3 inward=Vector3.Cross(n,q-p);
+                float offset=Vector3.Dot(inward,origin-p);
+                float velocity=Vector3.Dot(inward,delta);
+                if(velocity>0) lo=Mathf.Max(lo,-offset/velocity);
+                else if(velocity<0) hi=Mathf.Min(hi,-offset/velocity);
+                else if(offset<0) return false;
+                if(lo>hi) return false;
+                (p,q,r)=(q,r,p);
+            }
+            float u=solveTime && slope<0?hi:lo;
+            time=Mathf.Clamp01(solveTime?start+slope*u:u);
+            point=origin+delta*u;
+            return true;
+        }
+
         static bool Clip(float x,float velocity,float radius,ref float from,ref float to)
         {
             if(Mathf.Abs(velocity)<1e-7f) return Mathf.Abs(x)<=radius;
