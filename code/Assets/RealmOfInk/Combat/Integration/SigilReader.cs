@@ -15,6 +15,21 @@ namespace RealmOfInk.Combat.Integration
         readonly List<Vector2> stroke=new(),knots=new(),preview=new();
         public float Charge { get; private set; }
         float storedInk;
+        bool waitForRelease;
+        public const float Recovery=.52f;
+        public float Readiness=>Mathf.Clamp01((Time.time-released)/Recovery);
+        public static float Strength(float charge,float elapsed)
+        {
+            float ratio=Mathf.Clamp01(elapsed/Recovery);
+            return Mathf.Clamp01(charge)*ratio*ratio;
+        }
+        public void Suspend()
+        {
+            stroke.Clear();
+            preview.Clear();
+            Cast=false;
+            waitForRelease=true;
+        }
         public float Confidence { get; private set; }
         public int Wave { get; private set; }
         public string Feedback { get; private set; }="对准红棉兽或光塔，按住左键画出冲击波";
@@ -38,6 +53,11 @@ namespace RealmOfInk.Combat.Integration
         public void ReadInput(int current)
         {
             Cast=false;
+            if(waitForRelease)
+            {
+                waitForRelease=Input.GetMouseButton(0) || Input.GetMouseButton(1);
+                if(waitForRelease || Input.GetMouseButtonUp(0)) return;
+            }
             if(current!=Wave) Wave=0;
             if(Input.GetKeyDown(KeyCode.Tab))
             {
@@ -113,9 +133,16 @@ namespace RealmOfInk.Combat.Integration
             {
                 draft.Clear();Feedback="笔迹太短，请再画长一些";return false;
             }
+            if(Time.time-released<.20f)
+            {
+                draft.Clear();
+                Feedback="回墨中";
+                return false;
+            }
             int decision=draft.Count==1?Classify(draft[0]):0;
             Paths.Clear();Paths.AddRange(draft);draft.Clear();
-            Charge=BrushCurve.Charge(length,Screen.height);
+            Charge=Strength(BrushCurve.Charge(length,Screen.height),Time.time-released);
+            Closed &= Charge>=.34f;
             released=Time.time;
             Cast=true;
             Wave=current;

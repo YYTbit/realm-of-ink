@@ -19,6 +19,17 @@ namespace RealmOfInk.Tests
                 SpaceCases.True(run.TryActivate(CourtyardFlow.Seal));
                 SpaceCases.True(!run.TryActivate(CourtyardFlow.Seal));
             });
+            yield return Test("courtyard_passage_after_patrol_requires_no_seal", () =>
+            {
+                var run = new CourtyardFlow();
+                int count = 0;
+                run.GateOpened += () => count++;
+                run.ClearPassage();
+                run.ClearPassage();
+                SpaceCases.True(run.GateOpen && !run.SealActive && !run.Transitioning && count == 1);
+                run.Move(new Vector2(0, 16));
+                SpaceCases.True(run.Complete);
+            });
             yield return Test("courtyard_closed_gate_blocks_large_movement", () =>
             {
                 var run = new CourtyardFlow();

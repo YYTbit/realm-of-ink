@@ -64,7 +64,7 @@ namespace RealmOfInk.Spatial
 
         private void LateUpdate()
         {
-            if (follow == null) return;
+            if (follow == null || Time.timeScale==0) return;
             float response = 1 - Mathf.Exp(-12 * Time.deltaTime);
             if(turnNorth)
             {

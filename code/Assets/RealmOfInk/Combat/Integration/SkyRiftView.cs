@@ -5,7 +5,7 @@ namespace RealmOfInk.Combat.Integration
 {
     sealed class SkyRiftView
     {
-        readonly Transform root,night,environment,door;
+        readonly Transform root,night,environment;
         public readonly DawnGlass Glass=new();
         public readonly StormView Storm;
         public Vector3 World(Vector3 p)=>root.TransformPoint(p);
@@ -30,7 +30,7 @@ namespace RealmOfInk.Combat.Integration
             }
             set.Place(lights,"City");
             set.Place(lights,"Neon");
-            foreach(var id in new[]{"College","Mark","Hall","Gate","Garden","Meadow","Canopy","Reeds","Water","Seal"})
+            foreach(var id in new[]{"College","Mark","Hall","Gate","Garden","Meadow","Canopy","Reeds","Water"})
                 set.Place(environment,id);
             foreach(string name in new[]{"Hall","Gate","Canopy","Garden","Meadow"})
             {
@@ -38,7 +38,6 @@ namespace RealmOfInk.Combat.Integration
                 target.layer=LayerMask.NameToLayer("InkWorld");
                 if(ink) ink.ApplyProfile(target,name=="Hall" || name=="Gate"?"IP_Architecture":"IP_Nature");
             }
-            door=set.Place(environment,"Door");
             weather=new Material(studio.Pigment);
             void Surface(Transform part,int kind)
             {
@@ -70,11 +69,10 @@ namespace RealmOfInk.Combat.Integration
             if(!initialized)
             {
                 initialized=true;
-                foreach(var id in new[]{"College","Hall","Gate","Door"}) Storm.Register(environment.Find(id));
+                foreach(var id in new[]{"College","Hall","Gate"}) Storm.Register(environment.Find(id));
                 Storm.Register(night.Find("Pearl River/City"));
             }
             Shader.SetGlobalVector("_CampusBase",new Vector4(plaza.x,plaza.y,plaza.z,1));
-            door.gameObject.SetActive(!Storm.GateOpen);
             if(transit>0)
             {
                 if(transit<2) Glass.Show(camera,transit);

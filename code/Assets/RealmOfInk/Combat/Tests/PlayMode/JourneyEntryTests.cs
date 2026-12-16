@@ -10,6 +10,16 @@ namespace RealmOfInk.Combat.Tests
 {
     public sealed class JourneyEntryTests
     {
+        [Test]
+        public void RecoveryRewardsDeliberateStrokes()
+        {
+            float force=SigilReader.Strength(.7f,SigilReader.Recovery);
+            Assert.AreEqual(.7f,force,.0001f);
+            Assert.AreEqual(.25f*force,SigilReader.Strength(.7f,SigilReader.Recovery*.5f),.0001f);
+            Assert.AreEqual(0,SigilReader.Strength(.7f,0));
+            Assert.AreEqual(force,SigilReader.Strength(.7f,5));
+        }
+
         [UnityTest]
         public IEnumerator PlayerEntryBuildsOneHeroAndASketchLandscape()
         {
@@ -37,6 +47,26 @@ namespace RealmOfInk.Combat.Tests
             Assert.IsNotNull(plaza.Find("Dragon/Scale21"));
             var entryView=trial.View;
             Assert.IsNotNull(plaza.Find("Lingnan/Canopy"));
+            Assert.IsNull(plaza.Find("Lingnan/Seal"));
+            Assert.IsNull(plaza.Find("Lingnan/Door"));
+            Assert.AreEqual(1,journey.Objective);
+            // Let the first LateUpdate place all three guardians before freezing the scene.
+            yield return null;
+            float scale=Time.timeScale;
+            bool audio=AudioListener.pause;
+            try
+            {
+                journey.SetPaused(true);
+                float now=Time.time;
+                yield return null;
+                yield return null;
+                Assert.AreEqual(now,Time.time,.0001f);
+                Assert.IsTrue(AudioListener.pause);
+                Assert.IsFalse(journey.DrawForCheck(new[]{Vector2.zero,Vector2.up*100}));
+            }
+            finally { journey.SetPaused(false); }
+            Assert.AreEqual(scale,Time.timeScale);
+            Assert.AreEqual(audio,AudioListener.pause);
             var city=plaza.Find("City projections");
             Assert.IsNotNull(city.Find("Pearl River/Neon"));
             Assert.IsTrue(city.gameObject.activeInHierarchy);
@@ -64,6 +94,7 @@ namespace RealmOfInk.Combat.Tests
             Assert.IsTrue(net.Submit(1,new[]{Vector2.zero,Vector2.up*100},circle));
             Assert.IsTrue(net.Closed);
             Assert.AreEqual(2,net.Lines);
+            Assert.IsFalse(net.Submit(1,circle),"A second release in the same frame is suppressed");
             Assert.AreEqual(1,net.Wave);
             journey.ToggleView();
             yield return null;
@@ -114,9 +145,13 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(291, horizon.vertexCount);
             Assert.AreEqual(384, horizon.triangles.Length / 3);
             Assert.AreEqual(1, Camera.allCamerasCount);
-            Assert.IsFalse(trial.Interact(),"The seal is across the river");
+            Assert.AreEqual(3,journey.Objective);
+            Assert.IsFalse(trial.CurrentTrial.GateOpen);
             while(journey.State==CombatJourney.Phase.Courtyard && Time.realtimeSinceStartup<deadline) yield return null;
             Assert.AreEqual(CombatJourney.Phase.Battle,journey.State);
+            Assert.AreEqual(4,journey.Objective);
+            Assert.IsTrue(trial.CurrentTrial.GateOpen);
+            Assert.IsFalse(trial.CurrentTrial.SealActive);
             Assert.AreSame(entryView,journey.battle.view);
             Assert.IsTrue(plaza.gameObject.activeInHierarchy);
             Assert.IsTrue(trial.HoldForBattle);
@@ -127,12 +162,21 @@ namespace RealmOfInk.Combat.Tests
             yield return null;
             var fight=journey.battle.Fight;
             Assert.IsFalse(journey.battle.Playback);
+            int step=journey.battle.Steps;
+            try
+            {
+                journey.SetPaused(true);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(step,journey.battle.Steps);
+            }
+            finally { journey.SetPaused(false); }
             Assert.IsTrue(journey.DrawForCheck(new[]{Vector2.left*100,Vector2.right*100}));
             Assert.AreEqual(360,fight.Health);
             yield return new WaitForSeconds(.12f);
             Assert.AreEqual(360,fight.Health);
             yield return new WaitForSeconds(.68f);
-            Assert.AreEqual(324,fight.Health);
+            Assert.AreEqual(360-25*Mathf.Clamp01(journey.DemoCharge/.62f),fight.Health,.01f);
             Assert.AreEqual(1,journey.battle.Strikes);
             yield return SceneManager.LoadSceneAsync("SpaceLab");
         }

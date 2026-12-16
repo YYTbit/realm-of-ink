@@ -72,16 +72,16 @@ namespace RealmOfInk.Combat
             var f=Fight;
             if(ExternalSettlement)
             {
-                if(f.Finished) return;
+                if(f.Finished || Time.timeScale==0) return;
                 Panel(26,24,272,85,Night);
                 Label(44,32,245,$"气血    {f.HP:0} / 100    "+(f.Ward>0?"护体":""),20,Paper);
                 Bar(44,73,232,f.HP/100,Vermilion);
                 Panel(369,24,542,86,Night);
                 string move=f.Attack.Close?"苍龙穿云":f.Second?"天雷":"龙息";
-                Label(369,27,542,"水墨之战    /    苍龙     "+(f.Second?"二":"一")+"阶段",22,Paper,true);
+                Label(369,27,542,"肆    怀士堂    /    苍龙     "+(f.Second?"二":"一")+"阶段",22,Paper,true);
                 Bar(391,65,498,f.Health/Encounter.MaxBoss,Amber);
                 string hint=f.State==Beast.Warn?$"{move}将至    {f.Warning-f.Clock:F1} 秒    横移避开":
-                    f.State==Beast.Transform?"苍龙腾云    雷暴将至":f.Blocked?"护体抵挡":$"{f.Health:0} / 360";
+                    f.State==Beast.Transform?"苍龙腾云    雷暴将至":f.State==Beast.Recover?"苍龙收势    此刻命中伤害提升":f.Blocked?"护体抵挡":$"{f.Health:0} / 360";
                 Label(369,77,542,hint,17,f.State==Beast.Warn?Vermilion:Paper,true);
                 Panel(979,24,273,78,Night);
                 Label(990,29,250,$"距离 {Vector3.Distance(f.Body,f.DragonHead):F0} m",17,Paper,true);
@@ -90,8 +90,6 @@ namespace RealmOfInk.Combat
                     Mathf.Abs(bearing.y)>bearing.z*.35f?(bearing.y>0?"抬头":"低头"):"正前方";
                 Label(990,61,250,"苍龙    "+turn,17,Amber,true);
                 if(damageTime>0) Label(716,222,175,damage,20,Paper,true);
-                Panel(358,h-64,564,46,Night);
-                Label(358,h-58,564,"左键挥毫    闭环护体    横移闪避    R 原色对照",17,Paper,true);
                 return;
             }
             Panel(26,24,242,126,Night);

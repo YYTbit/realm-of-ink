@@ -190,6 +190,15 @@ namespace RealmOfInk.Combat.Integration
         {
             Time.captureFramerate=30;
             var trial=FindFirstObjectByType<CourtyardTrialDriver>();
+            yield return end;
+            j.SetPaused(true);
+            float elapsed=j.Patrol.Age;
+            for(int i=0;i<8;i++) yield return end;
+            if(!j.Paused || j.Patrol.Age!=elapsed || Time.timeScale!=0 || !AudioListener.pause)
+                throw new InvalidOperationException("Pause failed");
+            ScreenFrame("JourneyPause");
+            j.SetPaused(false);
+            yield return end;
             var start=trial.PlayerAnchor.position;
             float rise=0,push=0;
             int hits=0,life=100;

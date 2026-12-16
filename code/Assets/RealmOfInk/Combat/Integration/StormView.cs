@@ -7,7 +7,6 @@ namespace RealmOfInk.Combat.Integration
     {
         readonly Transform root, effects;
         Transform hall;
-        public bool GateOpen { get; set; }
         Vector3 lastBoss;
         readonly Transform warning,guard;
         public readonly ShanhaiModels Models;
@@ -28,7 +27,7 @@ namespace RealmOfInk.Combat.Integration
         readonly System.Collections.Generic.List<Facade> buildings=new();
         public void Register(Transform model)=>buildings.Add(new Facade(model,root));
         public float LastDiameter { get; private set; }
-        public bool Intact=>towers[0].Intact && towers[1].Intact && buildings.Count>=5 && buildings.TrueForAll(b=>b.Intact);
+        public bool Intact=>towers[0].Intact && towers[1].Intact && buildings.Count>=4 && buildings.TrueForAll(b=>b.Intact);
         public int Impacts { get; private set; }
 
         public int LastTarget { get; private set; }=-1;
@@ -116,8 +115,9 @@ namespace RealmOfInk.Combat.Integration
 
                 if(hit<StormPack.Count)
                 {
-                    pack.Cast(hit,false,false,wave.Lines,wave.Closed);
-                    if(wave.Closed) sound.Play("Veil",.19f);
+                    float previous=pack.Parry;
+                    pack.Cast(hit,false,false,wave.Lines,wave.Closed,wave.Charge);
+                    if(pack.Parry>previous) sound.Play("Veil",.19f);
                 }
                 Impact(wave);
             }
@@ -192,7 +192,7 @@ namespace RealmOfInk.Combat.Integration
                 wave.FinishStep();
                 if(wave.Target>=100) continue;
                 if(wave.Target<0) continue;
-                if(wave.Target==0) fight.InkImpact(wave.Closed);
+                if(wave.Target==0) fight.InkImpact(wave.Closed,wave.Charge);
                 Impact(wave);
             }
             lastBoss=boss;

@@ -7,7 +7,7 @@
 | 建筑 | 立面依据 | Windows 程序取景 |
 |---|---|---|
 | 计算机学院 | [学院网站照片](https://cse.sysu.edu.cn/sites/default/files/20170906100021540.jpg)中的白色塔楼、红砖楼翼、转角玻璃窗与柱廊。入口标识和机柜与雨夜场景一起设计。 | [夜景](../../demo/art/college-night.jpg) · [日景](../../demo/art/college-day.jpg) |
-| 南校园北门 | 两排石柱组成五个开间。依据[校方重刻记录](https://www.sysu.edu.cn/news/info/2171/551461.htm)排列正背面题字、纪年与落款。门额大字从右往左读。中央的低栏随关卡进度开启。 | [正面](../../demo/art/north-gate.jpg) · [背面](../../demo/art/north-gate-back.jpg) |
+| 南校园北门 | 两排石柱组成五个开间。依据[校方重刻记录](https://www.sysu.edu.cn/news/info/2171/551461.htm)排列正背面题字、纪年与落款。门额大字从右往左读。击退大鹏后，沿桥穿过中央门洞。 | [正面](../../demo/art/north-gate.jpg) · [背面](../../demo/art/north-gate-back.jpg) |
 | 怀士堂 | 参照[校方正面照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/1_10.png)与[节点照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/2_16.jpg)，重建双山墙、绿瓦、凹廊、拱券、菱形石饰和绿釉竖带。 | [正面](../../demo/art/huaishi.jpg) |
 
 五个建筑机位由 `tools/smoke_graphics.ps1` 调用同一 Windows 程序生成。取景时暂时隐藏神兽，按机位切换昼夜，随后恢复战斗相机。游玩画面见[第一人称入口](../../demo/art/unity-court.jpg)与[怀士堂战斗](../../demo/art/unity-lit.png)。
@@ -21,7 +21,7 @@ blender -b --factory-startup --python-exit-code 1 --python tools/art/lingnan.py
 python tools/verify_art_assets.py
 ```
 
-可在 `artifacts/foundry/Lingnan.blend` 中单独选择 College、Mark、Gate、Door 和 Hall。导出检查覆盖索引、有限坐标、校名位置、正面六字与背面八字的逐字覆盖、中央通道及双山墙。
+可在 `artifacts/foundry/Lingnan.blend` 中单独选择 College、Mark、Gate 和 Hall。导出检查覆盖索引、有限坐标、校名位置、正面六字与背面八字的逐字覆盖、中央通道及双山墙。
 
 ## 早期网页与 OBJ 版本
 

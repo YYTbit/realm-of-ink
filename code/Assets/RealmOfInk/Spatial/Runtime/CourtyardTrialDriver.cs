@@ -204,7 +204,7 @@ namespace RealmOfInk.Spatial
         private void Update()
         {
             ConsumedClick=false;
-            if(HoldForBattle) return;
+            if(HoldForBattle || !ShowHud && (Time.timeScale==0 || Input.GetKeyDown(KeyCode.Escape))) return;
             float recoilDt=Mathf.Min(.06f,Time.deltaTime);
             Vector3 push=launch.Step(recoilDt);
             Altitude=launch.Height;
@@ -252,7 +252,6 @@ namespace RealmOfInk.Spatial
             if (!sealStub.enabled) sealStub.enabled = true;
             if (!run.Complete && (ShowHud || (!FreeSketch && !Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0)))) rig.ReadInput();
             bool reachedBank = !bridge || run.Position.Y >= CourtyardBridge.FarBank + 0.2f;
-            if (!ShowHud && !FreeSketch && reachedBank && Input.GetMouseButtonDown(1)) ConsumedClick=Interact();
             if (ShowHud && reachedBank && Input.GetKeyDown(KeyCode.E)) run.TryActivate(CourtyardFlow.Seal);
             Vector2 pixel = Input.mousePosition;
             if (ShowHud && reachedBank && Input.GetMouseButtonDown(0)
@@ -324,7 +323,7 @@ namespace RealmOfInk.Spatial
             if(!ShowHud)
             {
                 if(bridge && run.Position.Y<CourtyardBridge.NearBank) return "沿桥走到对岸，找到院门";
-                if(!run.GateOpen) return run.NearSeal?"右键激活机关并开门":"走近金色机关";
+                if(!run.GateOpen) return "击退大鹏";
                 return "穿过院门，前往怀士堂";
             }
             if (bridge && !bridge.Built) return "按 B 俯视河面，画一座桥";
