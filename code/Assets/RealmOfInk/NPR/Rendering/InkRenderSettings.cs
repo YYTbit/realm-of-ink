@@ -1,5 +1,6 @@
 
 using UnityEngine;
+using RealmOfInk.NPR;
 
 namespace RealmOfInk.NPR.Rendering
 {
@@ -27,5 +28,8 @@ namespace RealmOfInk.NPR.Rendering
         public Material inkMaterial;
 
         public Material compositeMaterial;
+
+        [Header("Profiles")]
+        public InkProfileLibrary profileLibrary;
     }
 }
