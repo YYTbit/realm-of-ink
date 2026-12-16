@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'code/Assets/RealmOfInk/Combat/Resources/RealmTitle.png'
       - 'tools/smoke_space_site.py'
       - 'tools/smoke_adventure_site.py'
       - 'tools/smoke_art_site.py'
