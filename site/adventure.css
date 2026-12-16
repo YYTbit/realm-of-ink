@@ -56,6 +56,24 @@ dialog.culture-dialog{width:min(930px,93vw)}.culture-layout{display:grid;grid-te
 @media(min-width:901px){
   #journey:has(#recognition:not([hidden])) #super-actions{left:30px;transform:none;bottom:90px}
 }
+@media(aspect-ratio > 5/4){
+  #journey-intro .splash{
+    left:calc(50% - min(46vw,81.78vh));
+    top:calc(50% - min(3vw,5.33vh));
+    width:min(23vw,41vh);
+    isolation:isolate;
+    text-shadow:0 1px 3px #02090b,0 0 6px #02090b;
+  }
+  #journey-intro .splash::before{
+    content:"";
+    position:absolute;
+    inset:-12% -13% -13% -25%;
+    z-index:-1;
+    pointer-events:none;
+    background:linear-gradient(90deg,#031015cc 42%,#031015aa 82%,transparent);
+    mask-image:linear-gradient(transparent,#000 13%,#000 85%,transparent);
+  }
+}
 @media(max-aspect-ratio:5/4){
   #journey-intro{background-position:center top;background-size:100% auto}
   #journey-intro .splash{position:relative;top:auto;left:auto;width:auto;margin:0;padding:calc(56.3vw + 22px) 7vw 26px}
