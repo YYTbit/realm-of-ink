@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1785e796ae09c04db964e77137d15cf, type: 3}
+  m_Name: IP_Architecture
+  m_EditorClassIdentifier: 
+  displayName: Architecture
+  lightColor: {r: 0.914, g: 0.863, b: 0.773, a: 1}
+  midColor: {r: 0.506, g: 0.471, b: 0.420, a: 1}
+  darkColor: {r: 0.208, g: 0.188, b: 0.169, a: 1}
+  originalColorInfluence: 0.3
+  shadowStrength: 0.7
+  inkContrast: 0.6
+  outlineStrength: 0.65
+  outlineColor: {r: 0.188, g: 0.169, b: 0.153, a: 1}
