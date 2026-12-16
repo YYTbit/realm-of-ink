@@ -1,7 +1,7 @@
 {
   "name": "RealmOfInk.EditMode",
   "rootNamespace": "RealmOfInk.Tests",
-  "references": ["RealmOfInk.SpaceMath", "RealmOfInk.Spatial", "RealmOfInk.Shared", "RealmOfInk.Editor"],
+  "references": ["RealmOfInk.SpaceMath", "RealmOfInk.Spatial", "RealmOfInk.Shared", "RealmOfInk.Editor", "RealmOfInk.LightingMath"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"]
 }

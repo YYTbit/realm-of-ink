@@ -11,3 +11,28 @@
 ## 主场景接入（MainGame）
 
 菜单 `Realm of Ink/03/Apply Lighting to MainGame`（`MainGameLightingBuilder`）把共享场景 MainGame 的灰盒（URP Lit）整体切换到 `RealmOfInk/Phong` 着色器，把方向光（GrayboxLight）挂上 `PhongLightController` 统一驱动，并在 05 的 `ShadowDepth` 存在时附加 `CustomShadowMap`，实现 03 光照与 05 阴影在主场景共同显示。脚本按 `ProjectBootstrap` 的菜单式、可再生成模式实现，不手改主场景。
+
+## 着色方式与动态光源验证
+
+`Phong.shader` 用 `#pragma multi_compile __ _GOURAUD` 在两种着色方式间切换：默认逐像素 Phong（片元级高光），启用 `_GOURAUD` 后为逐顶点 Gouraud（顶点级高光、片元插值）。同一场景、相机与光照下仅切换关键字：
+
+- `phong_perpixel.png` —— 逐像素 Phong，高光边缘更锐利；
+- `gouraud_pervertex.png` —— 逐顶点 Gouraud，低细分网格上高光被顶点插值抹平。
+
+两张由 `LightingScreenshot.Capture()` 离屏生成（`demo/lighting/`）。对比可见逐像素高光更集中，逐顶点高光更平滑但网格级粗糙。
+
+`LightingDynamicScreenshot.Capture()` 固定视角、环境光与光色，只改 `_LightDir` 的方向，生成 `dynamic_light_front/back/top.png`。高光在正面/背面/顶光下位置随之移动，证明 `PhongLightController` 在运行时确实驱动光源，而非静态烘焙。
+
+> 截图脚本需要真实图形设备。离屏渲染用 `RenderTexture`，在 `-nographics`（Null 设备）下 `RenderTexture.Create` 会失败并输出单色灰图。批处理截图命令**不要**加 `-nographics`：
+> `Unity -batchmode -projectPath code -executeMethod RealmOfInk.Lighting.Editor.LightingScreenshot.Capture -quit -logFile ...`
+
+## 数学与边界测试
+
+`Math/PhongMath.cs` 只依赖 `System.Numerics`，同一份源码在 Unity 与独立 .NET 测试中共同编译（沿用 Spatial 的 `SpaceMath` 做法）。边界处理：
+
+- 零长度法线 / 向光 / 向视方向显式抛 `ArgumentException`（`System.Numerics` 归一化零向量会产出 NaN，而不是静默传播）；
+- `shininess <= 0` 或非有限值抛 `ArgumentOutOfRangeException`；
+- 半向量退化（`l = -v`）时跳过高光，避免归一化零向量；
+- `N·L <= 0`（背光面）不计算高光，环境光保持独立。
+
+`tools/LightingTests` 是独立回归（`dotnet run --project tools/LightingTests`），9 用例覆盖上述边界：`head_on_sums_ambient_diffuse_specular`、`grazing_unlit_side_is_ambient_only`、`specular_exponent_matches_pow`、`half_vector_opposite_view_skips_specular`，以及 `zero_normal_throws`、`zero_toLight_throws`、`zero_toView_throws`、`shininess_zero_throws`、`shininess_negative_throws`。相同用例经 `Tests/EditMode/LightingCases.cs` + `UnityLightingTests.cs` 挂到 Test Runner（EditMode 程序集引用 `RealmOfInk.LightingMath`）。

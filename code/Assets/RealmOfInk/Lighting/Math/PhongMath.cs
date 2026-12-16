@@ -25,8 +25,18 @@ namespace RealmOfInk.Lighting
                 throw new ArgumentException("Phong directions must be finite.");
             if (!Finite(ambient) || !Finite(diffuseColor) || !Finite(specularColor))
                 throw new ArgumentException("Phong colors must be finite.");
-            if (float.IsNaN(shininess) || float.IsInfinity(shininess) || shininess < 0)
+            if (float.IsNaN(shininess) || float.IsInfinity(shininess) || shininess <= 0)
                 throw new ArgumentOutOfRangeException("shininess");
+
+            // A zero-length (degenerate) direction normalizes to NaN in
+            // System.Numerics, so reject it explicitly rather than silently
+            // emitting NaN radiance.
+            if (normal.LengthSquared() < 1e-12f)
+                throw new ArgumentException("Phong normal must be non-zero.", "normal");
+            if (toLight.LengthSquared() < 1e-12f)
+                throw new ArgumentException("Phong toLight must be non-zero.", "toLight");
+            if (toView.LengthSquared() < 1e-12f)
+                throw new ArgumentException("Phong toView must be non-zero.", "toView");
 
             Vector3 n = Vector3.Normalize(normal);
             Vector3 l = Vector3.Normalize(toLight);
@@ -36,11 +46,18 @@ namespace RealmOfInk.Lighting
             Vector3 diffuse = diffuseColor * ndotl;
 
             // Blinn-Phong half vector keeps the highlight stable for a single view.
-            Vector3 h = Vector3.Normalize(l + v);
             // Gate the specular highlight on the surface being lit (N·L > 0);
             // otherwise the unlit back side shows a specular term, which is
-            // physically impossible.
-            float ndoth = ndotl > 0f ? Math.Max(0f, Vector3.Dot(n, h)) : 0f;
+            // physically impossible. When the light is exactly opposite the view
+            // (l = -v) the half vector is undefined; skip specular in that case
+            // rather than normalizing a zero vector into NaN.
+            Vector3 half = l + v;
+            float ndoth = 0f;
+            if (ndotl > 0f && half.LengthSquared() > 1e-12f)
+            {
+                Vector3 h = Vector3.Normalize(half);
+                ndoth = Math.Max(0f, Vector3.Dot(n, h));
+            }
             Vector3 specular = specularColor * (float)Math.Pow(ndoth, shininess);
 
             return ambient + diffuse + specular;

@@ -9,6 +9,7 @@
 .idea/
 *.csproj
 !tools/SpaceTests/SpaceTests.csproj
+!tools/LightingTests/LightingTests.csproj
 *.sln
 *.suo
 *.user
