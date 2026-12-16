@@ -20,6 +20,19 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(force,SigilReader.Strength(.7f,5));
         }
 
+        [TestCase(1280,720)]
+        [TestCase(1440,900)]
+        [TestCase(2560,1080)]
+        public void MousePauseFollowsTheHud(int width,int height)
+        {
+            float scale=Mathf.Min(width/1280f,height/720f);
+            var center=new Vector2(width*.5f,height*.5f);
+            var button=center+new Vector2(516,-313)*scale;
+            Assert.IsTrue(CombatJourney.OverPause(button,width,height));
+            Assert.IsFalse(CombatJourney.OverPause(center,width,height));
+            Assert.IsFalse(CombatJourney.OverPause(button+Vector2.up*40*scale,width,height));
+        }
+
         [UnityTest]
         public IEnumerator PlayerEntryBuildsOneHeroAndASketchLandscape()
         {
@@ -50,13 +63,41 @@ namespace RealmOfInk.Combat.Tests
             Assert.IsNull(plaza.Find("Lingnan/Seal"));
             Assert.IsNull(plaza.Find("Lingnan/Door"));
             Assert.AreEqual(1,journey.Objective);
-            // Let the first LateUpdate place all three guardians before freezing the scene.
             yield return null;
+            Assert.AreEqual(CombatJourney.Lesson.Stroke,journey.Practice);
+            Assert.IsTrue(trial.HoldForPractice);
+            Assert.IsFalse(journey.DrawForCheck(new[]{Vector2.zero,Vector2.one}));
+            journey.SetPaused(true);
+            yield return null;
+            Assert.IsFalse(journey.DrawForCheck(new[]{Vector2.zero,Vector2.right*320}));
+            journey.SetPaused(false);
+            yield return null;
+            Assert.IsTrue(journey.DrawForCheck(new[]{Vector2.zero,Vector2.right*320}));
+            yield return new WaitForSeconds(1.3f);
+            Assert.AreEqual(CombatJourney.Lesson.Loop,journey.Practice);
+            Assert.IsTrue(journey.DrawForCheck(new[]{Vector2.zero,Vector2.right*320}));
+            yield return new WaitForSeconds(1.3f);
+            Assert.AreEqual(CombatJourney.Lesson.Loop,journey.Practice);
+            Assert.Zero(journey.Impacts);
+            journey.SkipPractice();
+            Assert.IsFalse(trial.HoldForPractice);
+            yield return null;
+            Assert.AreEqual(1,journey.Briefing);
+            Assert.IsTrue(journey.Paused);
+            Assert.AreEqual(0,Time.timeScale);
+            Assert.AreEqual(CursorLockMode.None,Cursor.lockState);
+            journey.ContinueBriefing();
+            Assert.IsFalse(journey.Paused);
+            Assert.AreEqual(0,journey.Briefing);
             float scale=Time.timeScale;
             bool audio=AudioListener.pause;
+            Assert.Greater(scale,0);
+            Assert.IsFalse(audio);
+            yield return null;
             try
             {
                 journey.SetPaused(true);
+                Assert.AreEqual(0,journey.Briefing);
                 float now=Time.time;
                 yield return null;
                 yield return null;
@@ -151,6 +192,8 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(CombatJourney.Phase.Battle,journey.State);
             Assert.AreEqual(4,journey.Objective);
             Assert.IsTrue(trial.CurrentTrial.GateOpen);
+            Assert.IsFalse(journey.Paused);
+            Assert.AreEqual(0,journey.Briefing);
             Assert.IsFalse(trial.CurrentTrial.SealActive);
             Assert.AreSame(entryView,journey.battle.view);
             Assert.IsTrue(plaza.gameObject.activeInHierarchy);

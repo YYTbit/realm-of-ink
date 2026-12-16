@@ -277,7 +277,8 @@ namespace RealmOfInk.Combat
             if(f.State!=Beast.Warn) return default;
             Vector3 along=f.ChargeAttack.Heading;
             Vector3 escape=f.Attack.Close?Vector3.Cross(along,Vector3.up):along;
-            if(Vector3.Dot(escape,f.Player)>0) escape=-escape;
+            // Keep the chosen side through the warning, even after crossing the centre line.
+            if(Vector3.Dot(escape,f.Target)>0) escape=-escape;
             return new Command { Direction=escape };
         }
 
@@ -420,6 +421,13 @@ namespace RealmOfInk.Combat
         {
             firstPerson=active;
             student.SetFirstPerson(active);
+        }
+
+        public void FrameEntrance()
+        {
+            if(!ExternalSettlement || Fight==null) return;
+            Follow(Fight);
+            Effects(Fight);
         }
 
         void Follow(Encounter f)
