@@ -224,9 +224,15 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(Beast.Warn,f.State);
             Assert.AreEqual(13,f.MarkHeight);
             f.Lift(-4);
-            for(int i=0;i<85;i++) f.Tick(default);
+            // Recovery varies per volley. Check each impact before the next can land.
+            for(int i=0;i<85 && f.Landed==0;i++) f.Tick(default);
+            Assert.AreEqual(1,f.Landed);
+            Assert.IsFalse(f.DirectHit);
             Assert.AreEqual(100,f.HP);
-            for(int i=0;i<260 && f.HP==100;i++) f.Tick(default);
+            for(int i=0;i<260 && f.Landed==1;i++) f.Tick(default);
+            Assert.AreEqual(2,f.Landed);
+            Assert.AreEqual(9,f.MarkHeight);
+            Assert.IsTrue(f.DirectHit);
             Assert.Less(f.HP,100);
             for(int i=0;i<12;i++) f.Tick(default);
             Assert.Greater(f.Body.y,12);

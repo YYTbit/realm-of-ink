@@ -78,7 +78,7 @@ namespace RealmOfInk.Combat.Integration
             tracked=null;
         }
 
-        public void Travel(float dt,StormPack pack)
+        public InkRelief Travel(float dt,StormPack pack,bool practice=false)
         {
             attack.Advance(pack!=null && !pack.Cleared && !pack.Failed && pack.Warning[pack.Focus]>0?pack.Attack:null,root);
             if(pack!=tracked)
@@ -113,6 +113,12 @@ namespace RealmOfInk.Combat.Integration
                 int hit=wave.Target;
                 if(hit<0) continue;
 
+                if(practice)
+                {
+                    // Use the real sweep and burst, keeping combat health and statistics untouched.
+                    Detonate(wave.Contact,wave.Charge>=.42f,wave.Charge,wave.Direction);
+                    return wave;
+                }
                 if(hit<StormPack.Count)
                 {
                     float previous=pack.Parry;
@@ -122,6 +128,7 @@ namespace RealmOfInk.Combat.Integration
                 Impact(wave);
             }
             if(pack!=null) pack.Position.CopyTo(last,0);
+            return null;
         }
 
         // The campus geometry stays in the same coordinate frame through the final encounter.

@@ -16,7 +16,7 @@ namespace RealmOfInk.Combat.Integration
         static void Launch()
         {
             var args=Environment.GetCommandLineArgs();
-            if(Application.isEditor || (Array.IndexOf(args,"-graphicsSmoke")<0 && Array.IndexOf(args,"-stormFilm")<0 && Array.IndexOf(args,"-inkAudit")<0)) return;
+            if(Application.isEditor || (Array.IndexOf(args,"-graphicsSmoke")<0 && Array.IndexOf(args,"-stormFilm")<0 && Array.IndexOf(args,"-inkAudit")<0 && Array.IndexOf(args,"-briefingAudit")<0)) return;
             Application.runInBackground=true;
             var runner=new GameObject("Graphics check");
             DontDestroyOnLoad(runner);
@@ -186,10 +186,54 @@ namespace RealmOfInk.Combat.Integration
             Destroy(frame);
         }
 
+        IEnumerator Briefings(CombatJourney j)
+        {
+            Time.captureFramerate=30;
+            for(int frame=0;frame<12;frame++) yield return end;
+            ScreenFrame("PracticeStroke");
+            if(j.Practice!=CombatJourney.Lesson.Stroke || !j.DrawForCheck(new[]{Vector2.zero,new Vector2(300,90)}))
+                throw new InvalidOperationException("Missing stroke lesson");
+            for(int frame=0;frame<35;frame++) yield return end;
+            ScreenFrame("PracticeLoop");
+            var loop=new Vector2[33];
+            for(int k=0;k<loop.Length;k++) loop[k]=new Vector2(Mathf.Cos(k*Mathf.PI/16),Mathf.Sin(k*Mathf.PI/16))*125;
+            if(j.Practice!=CombatJourney.Lesson.Loop || !j.DrawForCheck(loop))
+                throw new InvalidOperationException("Missing loop lesson");
+            for(int frame=0;frame<22;frame++) yield return end;
+            if(j.Practice!=CombatJourney.Lesson.Complete || j.Patrol.Guard<=0 || j.Patrol.Age!=0 ||
+               j.Patrol.Life!=100 || j.Patrol.Health[j.Patrol.Focus]!=j.Patrol.MaxHealth || j.Impacts!=0)
+                throw new InvalidOperationException("Practice affected combat");
+            Debug.Log("Audit practice PASS");
+            for(int expected=1;expected<=4;expected++)
+            {
+                yield return new WaitUntil(()=>j.Briefing!=0 || j.State==CombatJourney.Phase.Defeat);
+                float age=j.Patrol.Age;
+                if(j.Briefing!=expected || j.Objective!=expected ||
+                    (expected==1 || expected==3) && age!=0)
+                    throw new InvalidOperationException($"Unexpected introduction {j.Briefing}, expected {expected}");
+                for(int k=0;k<16;k++) yield return end;
+                if(!j.Paused || j.Patrol.Age!=age || Time.timeScale!=0 || !AudioListener.pause ||
+                    expected==4 && (j.battle.Steps!=0 || j.battle.Fight.Attack.Serial!=0))
+                    throw new InvalidOperationException("Combat advanced during introduction "+expected);
+                ScreenFrame("Intro"+expected);
+                Debug.Log("Audit frozen introduction "+expected);
+                j.ContinueBriefing();
+                if(j.Paused || j.Briefing!=0 || Time.timeScale!=1 || AudioListener.pause)
+                    throw new InvalidOperationException("Introduction did not release pause");
+                if(expected==1) j.StartDemo();
+            }
+            yield return new WaitUntil(()=>j.battle.Fight.Attack.Serial>0);
+            Debug.Log("Audit introductions PASS");
+            Application.Quit(0);
+        }
+
         IEnumerator Audit(CombatJourney j)
         {
             Time.captureFramerate=30;
             var trial=FindFirstObjectByType<CourtyardTrialDriver>();
+            j.SkipPractice();
+            yield return new WaitUntil(()=>j.Briefing==1);
+            j.ContinueBriefing();
             yield return end;
             j.SetPaused(true);
             float elapsed=j.Patrol.Age;
@@ -231,6 +275,9 @@ namespace RealmOfInk.Combat.Integration
             if(j.State!=CombatJourney.Phase.Courtyard || !trial.AwaitingAwakening || j.Patrol.Life!=100 || j.Patrol.North)
                 throw new InvalidOperationException("Restart must return to the school");
             yield return end;
+            if(j.Briefing!=1) throw new InvalidOperationException("Missing retry introduction");
+            j.ContinueBriefing();
+            yield return end;
             ScreenFrame("Retry");
             var hand=trial.View.transform.Find("First person/Brush hand");
             var idle=hand.localPosition;
@@ -254,6 +301,11 @@ namespace RealmOfInk.Combat.Integration
             yield return new WaitUntil(()=>Ready());
             var j=Ready();
             if(!j.FirstPerson) throw new InvalidOperationException("Expected first-person entry");
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-briefingAudit")>=0)
+            {
+                yield return Briefings(j);
+                yield break;
+            }
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-inkAudit")>=0)
             {
                 yield return Audit(j);

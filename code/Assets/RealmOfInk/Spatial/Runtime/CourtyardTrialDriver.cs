@@ -33,6 +33,7 @@ namespace RealmOfInk.Spatial
         public Vector3 SchoolTravel=>Quaternion.Inverse(East)*(playerStub.position-schoolOrigin);
         public bool AvenueOpen { get; private set; }
         public bool DemoWalk { get; set; }
+        public bool HoldForPractice { get; set; }
         public bool FreeSketch { get; set; }
         public float Altitude { get; private set; }
         RealmOfInk.Shared.LaunchArc launch;
@@ -204,7 +205,7 @@ namespace RealmOfInk.Spatial
         private void Update()
         {
             ConsumedClick=false;
-            if(HoldForBattle || !ShowHud && (Time.timeScale==0 || Input.GetKeyDown(KeyCode.Escape))) return;
+            if(HoldForPractice || HoldForBattle || !ShowHud && (Time.timeScale==0 || Input.GetKeyDown(KeyCode.Escape))) return;
             float recoilDt=Mathf.Min(.06f,Time.deltaTime);
             Vector3 push=launch.Step(recoilDt);
             Altitude=launch.Height;

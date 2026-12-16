@@ -72,17 +72,25 @@ namespace RealmOfInk.Combat.Integration
             }
             Vector2 pixel=Input.mousePosition;
             pixel.y=Screen.height-pixel.y;
-            if(Input.GetMouseButtonDown(0)) { stroke.Clear(); preview.Clear(); }
-            if(Cursor.lockState==CursorLockMode.Locked && stroke.Count>0)
+            bool down=Input.GetMouseButtonDown(0);
+            if(!down && Cursor.lockState==CursorLockMode.Locked && stroke.Count>0)
                 pixel=stroke[^1]+10*new Vector2(Input.GetAxisRaw("Mouse X"),-Input.GetAxisRaw("Mouse Y"));
-            if((Input.GetMouseButton(0)||Input.GetMouseButtonUp(0)) && stroke.Count<2048 &&
+            ReadPointer(current,pixel,down,Input.GetMouseButton(0),Input.GetMouseButtonUp(0));
+            if(Multi && Input.GetMouseButtonDown(1)) Release(current);
+        }
+
+        internal void ReadPointer(int current,Vector2 pixel,bool down,bool held,bool up)
+        {
+            Cast=false;
+            if(down) { stroke.Clear(); preview.Clear(); }
+            if((held || up) && stroke.Count<2048 &&
                (stroke.Count==0 || (pixel-stroke[^1]).sqrMagnitude>3))
             {
                 pixel.x=Mathf.Clamp(pixel.x,0,Screen.width);
                 pixel.y=Mathf.Clamp(pixel.y,0,Screen.height);
                 Sample(pixel);
             }
-            if(Input.GetMouseButtonUp(0))
+            if(up)
             {
                 if(stroke.Count>=2 && draft.Count<12)
                 {
@@ -96,7 +104,6 @@ namespace RealmOfInk.Combat.Integration
                 if(Multi) Feedback=$"已画 {draft.Count}/12 笔    退格撤销    右键施放    Tab 退出";
                 else Release(current);
             }
-            if(Multi && Input.GetMouseButtonDown(1)) Release(current);
         }
 
         internal void Sample(Vector2 pixel)
