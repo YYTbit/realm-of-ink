@@ -15,7 +15,7 @@ def exercise(url, browser_path, output):
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda e: errors.append(e.text) if e.type == 'error' else None)
-        page.goto(urljoin(url, 'adventure.html?view=first&quality=balanced'), wait_until='domcontentloaded')
+        page.goto(urljoin(url, 'adventure.html?quality=balanced'), wait_until='domcontentloaded')
         page.locator('#begin').click(timeout=45000)
         page.wait_for_function('journey.art().hands && journey.art().locked')
         page.screenshot(path=output / 'first-person.png')
@@ -59,10 +59,10 @@ def exercise(url, browser_path, output):
         page.get_by_role('button', name='继续旅程', exact=True).click()
         page.wait_for_function('journey.art().locked && journey.art().hands')
         page.keyboard.press('i')
-        page.wait_for_function('!journey.art().locked && !journey.art().hands && journey.art().heroVisible')
+        page.wait_for_function('journey.art().locked && journey.art().hands && !journey.art().heroVisible')
         browser.close()
         assert not errors, errors
-        print('First-person entry, two-axis mouse look, cursor release, drawing, spell, bob, menu and camera switch passed.')
+        print('First-person entry, two-axis mouse look, cursor release, drawing, spell, bob, menu and persistent first person passed.')
 
 
 if __name__ == '__main__':

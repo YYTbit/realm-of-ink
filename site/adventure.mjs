@@ -29,15 +29,15 @@ function readGesture(points){
   label.textContent='AI  '+['引雷','展翼','补日'][index]+'  '+(scores[index]*100).toFixed(1)+'%'+(match?'  ·  共鸣':'  ·  请按次序');
 }
 function endStroke(){drawing=null;trail.hidden=true;}
-const SLOT='realm-of-ink-journey-v1',titles=['康园 · 第十日','一笔凌云','视界机关','红棉试炼','万象归元'];
+const SLOT='realm-of-ink-journey-v1',titles=['计算机学院 · 神笔初醒','一笔凌云','视界机关','红棉试炼','万象归元'];
 const elementNames=['金 · 穿甲','木 · 破甲','水 · 缓行','火 · 克生灵','土 · 双重结界'];
 let state=newJourney(),started=false,paused=true,seenCombat=false,ended=false,deathShown=false;
-let yaw=0,pitch=.26,cameraDistance=7.2,previous=performance.now(),accumulator=0,facing=0,noticeUntil=0,lastSave=0;
+let yaw=0,previous=performance.now(),accumulator=0,facing=0,noticeUntil=0,lastSave=0;
 let pointer=null,ritual=[],audio=null,muted=false,hurtUntil=0,walking=false;
 let graph=false,pencil=false;
-let firstPerson=new URLSearchParams(location.search).get('view')==='first',eyePitch=0,snapView=false;
+let eyePitch=0;
 let bob=true,lookX=0,lookY=0,freeCursor=false;
-const tracking=()=>started&&!paused&&!photo&&firstPerson&&!state.observing&&!ended&&!freeCursor;
+const tracking=()=>started&&!paused&&!photo&&!state.observing&&!ended&&!freeCursor;
 function releaseMouse(){
   if(document.pointerLockElement===canvas)document.exitPointerLock();
   pointer=null;endStroke();lookX=lookY=0;
@@ -50,12 +50,6 @@ document.addEventListener('pointerlockchange',()=>{
   if(document.pointerLockElement===canvas){if(!tracking())releaseMouse();}
   else {endStroke();pointer=null;if(tracking())freeCursor=true;}
 });
-function toggleView(){
-  if(!started||paused||state.observing)return;
-  firstPerson=!firstPerson;snapView=true;freeCursor=false;
-  releaseMouse();engageMouse();
-}
-get('view-mode').addEventListener('click',toggleView);
 let photo=false,captureRequested=false;
 const keys=new Set(),pending={};
 const storage={get(){try{return localStorage.getItem(SLOT);}catch{return null;}},set(value){try{localStorage.setItem(SLOT,value);}catch{}}};
@@ -114,7 +108,7 @@ function pauseMenu(){
     [muted?'开启声音':'关闭声音',()=>{muted=!muted;pauseMenu();}],['返回封面',()=>{dialog.close();started=false;paused=true;get('journey-intro').hidden=false;get('journey-hud').hidden=true;get('continue').hidden=false;}],
   ]);
 }
-function help(){modal('执笔入园','守印人：按住 J 引雷，K 反击金星，L 召应龙。过门后按 B 手绘飞行路径，G 查看渲染数据，H 切换彩铅。\n\n探索：WASD 或方向键移动，Shift 疾行；I 切换第一、第三人称，第一人称移动鼠标转头，按 Alt 切换光标，N 开关步伐起伏，第三人称拖动转向、滚轮缩放。靠近物件按 E，按 R 切换现实与画境。\n\n观测：进入视界观测台后，按提示点击场景中的字环；P 切换透视与正交。\n\n试炼：按住 J 连续挥笔，按住 F 蓄力后松开；空格闪避，Z 飞剑，X 结界，1–5 换元素。第一阶段用木破甲，第二阶段用火反击。红圈表示攻击落点。\n\nC 康园山海图志，Tab 手札，F6 留影，Esc 暂停。手机可使用屏幕按钮和方向键。');}
+function help(){modal('执笔入园','守印人：按住 J 引雷，K 反击金星，L 召应龙。过门后按 B 手绘飞行路径，G 查看渲染数据，H 切换彩铅。\n\n探索：WASD 或方向键移动，Shift 疾行；移动鼠标转头，按 Alt 切换光标，N 开关步伐起伏。靠近物件按 E，按 R 切换现实与画境。\n\n观测：进入视界观测台后，按提示点击场景中的字环；P 切换透视与正交。\n\n试炼：按住 J 连续挥笔，按住 F 蓄力后松开；空格闪避，Z 飞剑，X 结界，1–5 换元素。第一阶段用木破甲，第二阶段用火反击。红圈表示攻击落点。\n\nC 康园山海图志，Tab 手札，F6 留影，Esc 暂停。手机可使用屏幕按钮和方向键。');}
 function sketch(){
   if(paused||chapter(state)!==2||state.flight||state.transition)return;
   if(state.z<13||state.z>15){announce('到第一道门北侧的金线处起笔，距院门一至三步。');return;}
@@ -126,7 +120,7 @@ function sketch(){
 }
 function togglePencil(){pencil=!pencil;announce(pencil?'彩铅分层 · 轮廓、明暗、排线':'恢复场景原色');}
 get('sketch').onclick=sketch;get('pencil').onclick=togglePencil;get('lab').onclick=()=>{graph=!graph;};
-function resetCamera(){casting=0;endStroke();snapView=true;eyePitch=0;yaw=0;pitch=.26;cameraDistance=7.2;accumulator=0;}
+function resetCamera(){casting=0;endStroke();eyePitch=0;yaw=0;accumulator=0;}
 function begin(resume=false){
   state=resume?restore(storage.get())||newJourney():newJourney();started=true;paused=false;ended=false;deathShown=false;seenCombat=false;
   photo=false;app.dataset.photo='false';get('photo-tools').hidden=true;
@@ -181,13 +175,12 @@ function key(event){
   if(photo)return;
   if(['w','a','s','d','j','k','l','b','g','h','f',' ','z','x','e','r','p','tab','shift','1','2','3','4','5'].includes(k))event.preventDefault();
   down(k);if(event.repeat)return;
-  if(k==='alt'&&firstPerson&&!state.observing){
+  if(k==='alt'&&!state.observing){
     event.preventDefault();freeCursor=!freeCursor;
     if(freeCursor)releaseMouse();else engageMouse();
   }
   if(k==='n'){bob=!bob;announce(bob?'步伐起伏开启':'步伐起伏关闭');}
-  if(k==='q'&&state.fight&&!firstPerson)state.fight.locked=!state.fight.locked;
-  if(k==='i')toggleView();if(k==='b')sketch();if(k==='g')graph=!graph;if(k==='h')togglePencil();
+  if(k==='b')sketch();if(k==='g')graph=!graph;if(k==='h')togglePencil();
   if(k==='e')use();if(k==='r')realm();if(k==='p')projection();if(k==='tab')journal();if(k==='c')cultureBook();
   if(state.fight&&/^[1-5]$/.test(k))state.fight.affinity=Number(k)-1;
 }
@@ -223,8 +216,7 @@ function boot(){
   });
   let camera=perspective,shadowTime=-1,lastHP=100,lastChapter=1;
   let lastHits=0,impact=0;
-  const rival=new T.Vector3();
-  const aim=new T.Vector3(),destination=new T.Vector3(),cameraOffset=new T.Vector3(),cameraHit=new T.Vector3(),cameraBox=new T.Box3(),raycaster=new T.Raycaster(),cameraRay=new T.Raycaster();
+  const aim=new T.Vector3(),destination=new T.Vector3(),raycaster=new T.Raycaster();
   const map=get('mini-map'),ctx=map.getContext('2d');
   function resize(){
     const w=app.clientWidth,h=Math.max(1,app.clientHeight),aspect=w/h;
@@ -235,7 +227,7 @@ function boot(){
   }
   function updateCamera(dt){
     camera=state.observing&&state.projection==='orthographic'?orthographic:perspective;
-    const eye=started&&firstPerson&&!state.observing;
+    const eye=started&&!state.observing;
     world.hero.root.visible=!eye;
     const lift=hands.update(state,dt,eye&&!photo&&!paused&&!drawing,bob,lookX,lookY,perspective.aspect);
     lookX=lookY=0;
@@ -243,45 +235,14 @@ function boot(){
     if(duel&&duel.hits>lastHits)impact=duel.descent>0?1:.5;
     lastHits=duel?.hits||0;
     impact=Math.max(0,impact-dt*3.3);
-    if(duel)rival.set(duel.boss.x,1.65,ARENA_Z+duel.boss.z);
-    if(duel?.locked&&!eye)yaw=Math.atan2(rival.x-state.x,rival.z-state.z);
     const fov=eye?75:53+impact*5;
     if(perspective.fov!==fov){perspective.fov=fov;perspective.updateProjectionMatrix();}
-    if(snapView){dt=1;snapView=false;}
     if(!started){const t=performance.now()*.000018;camera.position.set(12+Math.sin(t)*1.4,4,-20);aim.set(6,4.9,2);}
     else if(state.observing){destination.set(0,4.8,40);aim.set(0,1.4,49);camera.position.copy(destination);}
     else if(eye){
       const tilt=T.MathUtils.clamp(eyePitch-(!state.ritual&&!state.collected.length ? .17 : 0)+(state.flight ? .22 : 0),-1.49,1.49);
       camera.position.set(state.x,1.74+lift+(state.height||0),state.z);
       aim.set(Math.sin(yaw)*Math.cos(tilt),-Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)).add(camera.position);
-    }
-    else{
-      aim.set(state.x,1.25+(state.height||0),state.z);
-      if(!state.ritual&&!state.collected.length)aim.y=2.75;
-      if(duel)aim.lerp(rival,.36);
-      const horizontal=cameraDistance*Math.cos(pitch);
-      destination.set(state.x-Math.sin(yaw)*horizontal,Math.max(.6,1.15+cameraDistance*Math.sin(pitch))+(state.height||0),state.z-Math.cos(yaw)*horizontal);
-      if(duel&&duel.locked){
-        // Both actors stay in view while the player circles the guardian.
-        const angle=Math.atan2(rival.x-state.x,rival.z-state.z)-.54;
-        const separation=Math.hypot(rival.x-state.x,rival.z-state.z);
-        const distance=T.MathUtils.clamp(cameraDistance*.83+separation*.26,5.6,12);
-        destination.set(aim.x-Math.sin(angle)*distance,3.68+.16*separation,aim.z-Math.cos(angle)*distance);
-      }
-      camera.position.lerp(destination,dt>=1?1:1-Math.exp(-10*dt));
-      cameraOffset.copy(camera.position).sub(aim);
-      const distance=cameraOffset.length();
-      if(distance>.01){
-        scene.updateMatrixWorld();cameraRay.set(aim,cameraOffset.divideScalar(distance));
-        let clear=distance;
-        for(const solid of world.cameraObstacles){
-          if(!solid.visible)continue;
-          if(!solid.geometry.boundingBox)solid.geometry.computeBoundingBox();
-          cameraBox.copy(solid.geometry.boundingBox).applyMatrix4(solid.matrixWorld).expandByScalar(.45);
-          if(cameraRay.ray.intersectBox(cameraBox,cameraHit))clear=Math.min(clear,Math.max(.4,cameraHit.distanceTo(aim)-.22));
-        }
-        camera.position.copy(aim).addScaledVector(cameraOffset,clear);
-      }
     }
     camera.lookAt(aim);camera.updateMatrixWorld();
     if(eye){hands.root.position.copy(camera.position);hands.root.quaternion.copy(camera.quaternion);}
@@ -315,7 +276,7 @@ function boot(){
     if(!started||paused)return;
     if(state.observing){if(event.button===0)aimMark(event);return;}
     const locked=document.pointerLockElement===canvas;
-    if(firstPerson&&event.pointerType==='mouse'&&!photo&&!locked&&freeCursor&&event.button===2){
+    if(event.pointerType==='mouse'&&!photo&&!locked&&freeCursor&&event.button===2){
       freeCursor=false;engageMouse();return;
     }
     if(!photo&&!state.ritual&&!state.collected.length&&event.button===0&&event.isPrimary){
@@ -330,7 +291,7 @@ function boot(){
       if(!locked)engageMouse();
       return;
     }
-    pointer={id:event.pointerId,x:event.clientX,y:event.clientY,yaw,pitch:firstPerson?eyePitch:pitch,moved:false,button:event.button};canvas.setPointerCapture(event.pointerId);
+    pointer={id:event.pointerId,x:event.clientX,y:event.clientY,yaw,pitch:eyePitch,moved:false,button:event.button};canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove',event=>{
     if(drawing?.id===event.pointerId){
@@ -338,10 +299,8 @@ function boot(){
       return;
     }
     if(!pointer||pointer.id!==event.pointerId)return;
-    if(state.fight&&!firstPerson)state.fight.locked=false;
     const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;pointer.moved ||= Math.hypot(dx,dy)>5;
-    if(pointer.moved){yaw=pointer.yaw-dx*.006;if(firstPerson)eyePitch=T.MathUtils.clamp(pointer.pitch+dy*.005,-1.32,1.32);
-      else pitch=T.MathUtils.clamp(pointer.pitch+dy*.005,-.08,1.1);}
+    if(pointer.moved){yaw=pointer.yaw-dx*.006;eyePitch=T.MathUtils.clamp(pointer.pitch+dy*.005,-1.32,1.32);}
   });
   canvas.addEventListener('pointerup',event=>{
     if(drawing?.id===event.pointerId){
@@ -351,7 +310,6 @@ function boot(){
     }
     if(pointer?.id===event.pointerId&&!pointer.moved&&pointer.button===0&&state.fight)pending.light=true;});
   canvas.addEventListener('lostpointercapture',()=>{pointer=null;endStroke();});canvas.addEventListener('contextmenu',event=>event.preventDefault());
-  canvas.addEventListener('wheel',event=>{if(started&&!paused&&!firstPerson){event.preventDefault();cameraDistance=T.MathUtils.clamp(cameraDistance*Math.exp(event.deltaY*.001),4.7,11);}}, {passive:false});
   function direction(){
     let a=Number(keys.has('a'))-Number(keys.has('d')),w=Number(keys.has('w'))-Number(keys.has('s'));
     const n=Math.max(1,Math.hypot(a,w));a/=n;w/=n;
@@ -395,8 +353,6 @@ function boot(){
     get('realm').textContent=state.ink?'水墨画境':'现实庭院';get('journey-time').textContent=`${Math.floor(state.elapsed/60)}:${String(Math.floor(state.elapsed%60)).padStart(2,'0')} · 藏品 ${state.relics.length}/3`;
     get('journal-count').textContent=state.collected.length;get('realm-button').textContent=state.ink?'R 还真':'R 入画';get('realm-button').hidden=active||state.observing;
     get('culture-count').textContent=unlockedCulture(state).length;get('location-name').textContent=['东校园 · 计算机学院','云水 · 两界回廊','观象 · 天地人和','红棉 · 镇灵试炼','归卷 · 山河新章'][c-1];
-    get('view-mode').hidden=state.observing;
-    get('view-mode').textContent=firstPerson?'I 第三人称':'I 第一人称';
     get('projection-button').hidden=!state.observing;get('projection-button').textContent=state.projection==='perspective'?'P 切为正交':'P 切为透视';
     get('interact').hidden=!p||state.observing;get('interact').textContent=p?`E ${p.type==='lamp'?'点亮':p.type==='ritual'?'续卷':p.type==='observatory'?'开始观测':'查看'}`:'E 查看';
     get('near-label').textContent=p&&!state.observing?p.title:'';get('notice').hidden=now>noticeUntil;
@@ -420,7 +376,7 @@ function boot(){
       get('combat-warning').textContent=f.state==='Warn'&&f.warning-f.clock<=.34&&f.surgeCooldown<=0?'此刻按 K 反击 · 龙气充满':f.state==='Transform'?'石甲碎裂 · 生灵苏醒':`${f.second?'藤蔓将落在预警位置':'地震即将释放'} · ${(Math.max(0,f.warning-f.clock)).toFixed(1)}s`;
     }else get('combat-warning').hidden=true;
     get('super-actions').firstElementChild.textContent=active?'J 连击':'J 引雷';
-    get('bottom-tip').textContent=firstPerson&&!state.observing?(freeCursor?'右键恢复转头　Alt 切换光标　I 第三人称':'移动鼠标转头　Alt 光标　N 起伏　I 视角　'+(active?'J 连击　K 反击　L 应龙　F 蓄力':'WASD 移动　Shift 疾行　E 交互　R 入画')):active?'J 连击　K 突进 / 反击　L 应龙　Q 锁定　F 蓄力　空格 闪避　Z 飞剑　X 结界　1–5 元素':'WASD 移动　右拖环视　Shift 疾行　E 交互　R 入画　G 实验　H 彩铅　C 图志';
+    get('bottom-tip').textContent=!state.observing?(freeCursor?'右键恢复转头　Alt 切换光标':'移动鼠标转头　Alt 光标　N 起伏　'+(active?'J 连击　K 反击　L 应龙　F 蓄力':'WASD 移动　Shift 疾行　E 交互　R 入画')):active?'J 连击　K 突进 / 反击　L 应龙　Q 锁定　F 蓄力　空格 闪避　Z 飞剑　X 结界　1–5 元素':'WASD 移动　右拖环视　Shift 疾行　E 交互　R 入画　G 实验　H 彩铅　C 图志';
     app.classList.toggle('hurt',now<hurtUntil);drawMap();
     if(c!==lastChapter){lastChapter=c;checkpoint();tone(587,.6);}
   }
@@ -438,7 +394,8 @@ function boot(){
         state.x=f.player.x;state.z=ARENA_Z+f.player.z;
         if(f.hp<lastHP){hurtUntil=now+350;tone(150,.18);}lastHP=f.hp;
         if(finishFight(state)){yaw=eyePitch=0;checkpoint();announce('万象归元。前往尽头的光环，带画卷离园。',6);tone(784,1);}
-        else if(f.hp<=0&&!deathShown){deathShown=true;modal('再执山河笔','试炼会保留此前的解谜进度。观察红圈与预警，第一阶段用木破甲，第二阶段切火反击。',[
+        else if(f.hp<=0&&!deathShown){deathShown=true;modal('再执山河笔','从头重来会回到计算机学院。重返试炼会保留解谜进度。观察红圈与预警，第一阶段用木破甲，第二阶段切火反击。',[
+          ['从头重来',()=>{lastHP=100;closeDialog();begin(false);}],
           ['重返试炼',()=>{retry(state);lastHP=100;deathShown=false;resetCamera();closeDialog();checkpoint();}],
         ],'红棉试炼');}
       }else if(state.flight){
@@ -457,7 +414,7 @@ function boot(){
         if(event?.endsWith('lamp')){tone(770,.4);announce('雷光入灯 · '+state.lamps.length+'/2');}
         moveJourney(state,d.x*(keys.has('shift')?6:4.2)*dt,d.z*(keys.has('shift')?6:4.2)*dt);
       }
-      if(state.fight&&!seenCombat){eyePitch=0;seenCombat=true;lastHP=100;yaw=firstPerson?0:-.3;modal('红棉试炼','石甲下传来心跳。你在东校园画出的第十个太阳，正烧灼守护康园的木棉。破甲，让光回到树上。\n\nK 突进，预警结束前按 K 可反击并充满龙气。L 召应龙。\n\n按住 J 挥笔，F 蓄力重击，空格闪避。Z 飞剑，X 结界。\n第一阶段默认木系，破甲后反击；半血转为生灵，按 4 切火。\n预警圈会提示攻击落点，结界可挡伤害，闪避需要体力。', [['执笔应战',closeDialog]],'第四章');}
+      if(state.fight&&!seenCombat){eyePitch=0;seenCombat=true;lastHP=100;yaw=0;modal('红棉试炼','石甲下传来心跳。你在东校园画出的第十个太阳，正烧灼守护康园的木棉。破甲，让光回到树上。\n\nK 突进，预警结束前按 K 可反击并充满龙气。L 召应龙。\n\n按住 J 挥笔，F 蓄力重击，空格闪避。Z 飞剑，X 结界。\n第一阶段默认木系，破甲后反击；半血转为生灵，按 4 切火。\n预警圈会提示攻击落点，结界可挡伤害，闪避需要体力。', [['执笔应战',closeDialog]],'第四章');}
       if(state.won&&!ended){ended=true;checkpoint();tone(880,1.5);modal('万象归元',`镇灵兽低下头，吐出一颗木棉种子。回到东校园，你发现昨夜的笔迹还在屏幕上，窗外第一朵木棉已经开了。\n\n行旅用时 ${Math.floor(state.elapsed/60)} 分 ${Math.floor(state.elapsed%60)} 秒\n最高连击 ${state.fight?.bestCombo||0}　手札 ${state.collected.length}/3　藏品 ${state.relics.length}/3\n重返检查点 ${state.losses} 次　机关尝试失误 ${state.mistakes} 次\n\n传统由记忆走向创造，归卷之后，仍有新的篇章。`,[
         ['再游康园',()=>{dialog.close();begin(false);}],['留步赏景',()=>{dialog.close();paused=false;}],
       ],'第五章 · 康园归卷');}

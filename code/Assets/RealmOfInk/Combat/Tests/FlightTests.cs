@@ -157,6 +157,65 @@ namespace RealmOfInk.Combat.Tests
             Assert.Greater(bird.FlightTime,dragon.Warning);
             for(int i=0;i<120 && dragon.HP==100;i++) dragon.Tick(default);
             Assert.Greater(100-dragon.HP,bird.Damage);
+            Assert.AreEqual(66,dragon.HP);
+        }
+
+        [Test]
+        public void DragonThunderLeavesOneLastChanceAfterAnOpeningHit()
+        {
+            var dragon=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
+            for(int i=0;i<120 && dragon.HP==100;i++) dragon.Tick(default);
+            for(int i=0;i<8;i++) dragon.InkImpact(false);
+            Assert.IsTrue(dragon.Second);
+            for(int i=0;i<300 && dragon.HP==66;i++) dragon.Tick(default);
+            Assert.AreEqual(29,dragon.HP);
+            Assert.Less(dragon.HP,dragon.CampusDamage);
+            Assert.IsFalse(dragon.Finished);
+            for(int i=0;i<300 && dragon.HP>0;i++) dragon.Tick(default);
+            Assert.Zero(dragon.HP);
+            Assert.AreEqual(Move.Dead,dragon.Action);
+        }
+
+        [Test]
+        public void DefensiveCircleWorksBeforeImpactWithoutHittingATarget()
+        {
+            var bird=new StormPack(CampusSite.Gate);
+            var dragon=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
+            for(int i=0;i<54;i++) { bird.Step(Encounter.Step,Vector3.zero); dragon.Tick(default); }
+            Assert.True(bird.RaiseGuard());
+            Assert.True(dragon.RaiseGuard());
+            Assert.False(bird.RaiseGuard());
+            Assert.False(dragon.RaiseGuard());
+            for(int i=0;i<40;i++) { bird.Step(Encounter.Step,Vector3.zero); dragon.Tick(default); }
+            Assert.True(bird.Blocked && dragon.Blocked);
+            Assert.AreEqual(100,bird.Life);
+            Assert.AreEqual(100,dragon.HP);
+            Assert.AreEqual(bird.MaxHealth,bird.Health[2]);
+            Assert.AreEqual(Encounter.MaxBoss,dragon.Health);
+        }
+
+        [Test]
+        public void DodgeAfterDelayedReactionAvoidsBothCharges()
+        {
+            var bird=new StormPack(CampusSite.Gate);
+            var dragon=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
+            Vector3 feet=new Vector3(-21,0,0);
+            for(int i=0;i<300 && bird.Attack.Serial<2;i++) bird.Step(Encounter.Step,feet);
+            for(int i=0;i<300 && dragon.Attack.Serial<2;i++) dragon.Tick(default);
+            Assert.True(bird.Attack.Close && dragon.Attack.Close);
+            int life=bird.Life;
+            float hp=dragon.HP;
+            var flank=Vector3.Cross(dragon.ChargeAttack.Heading,Vector3.up);
+            for(int frame=0;frame<39;frame++)
+            {
+                if(frame>=15) feet+=bird.Charge.Heading*(6.4f*Encounter.Step);
+                bird.Step(Encounter.Step,feet);
+                dragon.Tick(new Command{Direction=frame>=15?flank:Vector3.zero});
+            }
+            Assert.AreEqual(2,bird.Lost);
+            Assert.AreEqual(2,dragon.Landed);
+            Assert.AreEqual(life,bird.Life);
+            Assert.AreEqual(hp,dragon.HP);
         }
 
         [Test]

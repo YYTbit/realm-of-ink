@@ -5,7 +5,7 @@ namespace RealmOfInk.Combat.Integration
     public sealed partial class CombatJourney
     {
         public bool Paused { get; private set; }
-        public int Objective => State==Phase.Cleared?5:State==Phase.Battle || State==Phase.Defeat || opened?4:
+        public int Objective => State==Phase.Cleared?5:State==Phase.Battle || opened?4:
             pack==null || !pack.North && !pack.Cleared?1:crossing && crossing.Built?3:2;
         float savedSpeed;
         bool savedAudio,confirmRestart,savedVisible;
@@ -41,7 +41,7 @@ namespace RealmOfInk.Combat.Integration
                 if(!readingControls && State==Phase.Courtyard && Input.GetKeyDown(KeyCode.F8)) StartDemo();
                 return true;
             }
-            bool wheel=FirstPerson && Input.GetMouseButtonDown(2);
+            bool wheel=Input.GetMouseButtonDown(2);
             bool click=!Practicing && !Paused && PointerOnPause && Input.GetMouseButtonDown(0);
             if(esc || wheel || click) SetPaused(!Paused);
             return Paused || resumeFrame==Time.frameCount;
@@ -54,7 +54,7 @@ namespace RealmOfInk.Combat.Integration
         {
             if(!NeedBriefing(chapter)) return;
             lastBriefing=Briefing=chapter;
-            if(FirstPerson && (chapter==1 || chapter==4))
+            if(chapter==1 || chapter==4)
                 trial.View.transform.rotation*=Quaternion.Euler(chapter==1?10:5,0,0);
             SetPaused(true);
         }
@@ -65,7 +65,7 @@ namespace RealmOfInk.Combat.Integration
             SetPaused(false);
         }
 
-        static readonly string[] places={"计算机学院","康乐园河岸","南校园北门","怀士堂"};
+        static readonly string[] places={"计算机学院  ·  神笔初醒","康乐园河岸","南校园北门","怀士堂"};
         static readonly string[] story={
             "2124 年，中山大学建校二百周年。你用神笔在「山河」中画出万物。\n午夜一到，AI 就会用它生成的完美世界覆盖所有原始档案。",
             "霓虹碎了，康乐园的晨光落回水面。你还记得脚下这座桥，\n可在「山河」重建的校园里，它只剩下两岸的落脚处。",
@@ -79,9 +79,17 @@ namespace RealmOfInk.Combat.Integration
             "横移避开俯冲，趁苍龙收势击中龙首。\n第二阶段留意落雷与连续冲撞。"
         };
 
+        int lastStep;
+        void EndRun()
+        {
+            lastStep=battle.Steps;
+            Change(Phase.Defeat);
+            SetPaused(true);
+        }
+
         public void SetPaused(bool value)
         {
-            if(value==Paused || value && (State==Phase.Loading || smoke)) return;
+            if(value==Paused || value && (State==Phase.Loading || smoke && State!=Phase.Defeat)) return;
             Paused=value;
             Debug.Log($"Journey pause={value} phase={State} practice={Practice} briefing={Briefing} firstPerson={FirstPerson}");
             confirmRestart=false;
@@ -97,7 +105,7 @@ namespace RealmOfInk.Combat.Integration
                 Time.timeScale=0;
                 AudioListener.pause=true;
                 reader.Suspend();
-                crossing.InterruptStroke();
+                if(!Automatic) crossing.InterruptStroke();
             }
             else
             {
@@ -142,17 +150,35 @@ namespace RealmOfInk.Combat.Integration
                 style.normal.textColor=color;
                 GUI.Label(new Rect(x,y,width,height>0?height:size+12),text,style);
             }
-            bool Button(float x,float w,string label,Color fill,Color text)
+            bool Button(float x,float w,string label,Color fill,Color text,float y=586)
             {
-                var rect=new Rect(x,586,w,52);
+                var rect=new Rect(x,y,w,52);
                 bool hot=rect.Contains(Event.current.mousePosition);
                 bool chosen=GUI.Button(rect,GUIContent.none,GUIStyle.none);
-                Fill(x,586,w,52,hot?Color.Lerp(fill,Color.white,.2f):fill);
+                Fill(x,y,w,52,hot?Color.Lerp(fill,Color.white,.2f):fill);
                 style.alignment=TextAnchor.MiddleCenter;
                 style.fontSize=19;
                 style.normal.textColor=text;
                 GUI.Label(rect,label,style);
                 return chosen;
+            }
+            if(State==Phase.Defeat)
+            {
+                int n=Objective-1;
+                Fill(-origin.x/scale,-origin.y/scale,Screen.width/scale,Screen.height/scale,new Color(.013f,.023f,.038f,.68f));
+                Fill(328,194,624,332,new Color(.023f,.058f,.081f,.96f));
+                Fill(328,194,624,2,new Color(.83f,.33f,.21f));
+                style.alignment=TextAnchor.MiddleCenter;
+                Text(224,places[n]+"    /    "+names[n],18,gold);
+                Text(267,"试炼未竟",42,paper);
+                Text(343,n==0?"看准红棉兽压肩的瞬间，横移躲开猛扑。":
+                     n==2?"大鹏低空扫翼时，沿桥向前冲或后撤。":"苍龙俯冲时，横移避开龙首，趁收势反击。",20,paper);
+                Text(381,"满血返回计算机学院，重新开始三场战斗。",17,quiet);
+                bool again=Button(520,240,"从头重来",gold,new Color(.05f,.08f,.1f),434);
+                GUI.matrix=previousMatrix;
+                GUI.depth=previousDepth;
+                if(again) RestartJourney();
+                return;
             }
             if(Briefing!=0 && !readingControls)
             {
@@ -211,7 +237,7 @@ namespace RealmOfInk.Combat.Integration
                 Write(836,207+i*37,text,17,paper);
             }
             Row(0,"W A S D  /  Shift","移动  /  学院和河岸加速");
-            Row(1,"鼠标  /  I","转头  /  切换视角，第三人称中键转向");
+            Row(1,"鼠标","移动转头，按住左键时固定朝向");
             Row(2,"左键","按住画，松开发射。长笔威力更大");
             Row(3,"右键","在河岸展开或收起架桥画卷");
             Row(4,"Tab  /  退格","多笔绘制  /  撤销一笔，右键施放");
@@ -221,7 +247,7 @@ namespace RealmOfInk.Combat.Integration
             Row(8,"M  /  F8","静音  /  学院或河岸自动演示");
             Fill(142,561,996,1,line);
             Write(143,579,confirmRestart?"将从计算机学院重新开始，当前进度会清空。":
-                State==Phase.Cleared?"康乐园已复原。左键拖动环视，右键重新游历。":
+                State==Phase.Cleared?"康乐园已复原。移动鼠标环视，右键重新游历。":
                 "回墨约半秒。等墨条蓄满，再挥出长笔。",18,gold);
             Write(143,611,confirmRestart?"选择右侧按钮可保留当前进度。":
                 "闭环命中可护体，冷却 2.5 秒。苍龙收势时伤害提升一半。",16,quiet);
@@ -257,7 +283,7 @@ namespace RealmOfInk.Combat.Integration
                 style.normal.textColor=hot?GUI.color:paper;
                 GUI.color=Color.white;
                 style.fontSize=16;
-                GUI.Label(new Rect(r.x+36,r.y,r.width-38,r.height),FirstPerson?"暂停    中键 / Esc":"暂停与操作    Esc",style);
+                GUI.Label(new Rect(r.x+36,r.y,r.width-38,r.height),"暂停    中键 / Esc",style);
             }
             if(Practicing) return;
             if(State==Phase.Courtyard && !pack.Failed && !pack.Cleared || State==Phase.Battle)

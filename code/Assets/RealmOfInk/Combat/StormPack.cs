@@ -86,7 +86,9 @@ namespace RealmOfInk.Combat
                     if(Warning[i]==0)
                     {
                         Lost++;
-                        delay[i]=Site==CampusSite.Mixed?(i==2?3.1f:4.7f):Attack.Delay+(North?.025f:.19f);
+                        // School volleys take 53 simulation ticks. Limit recovery to the other 47.
+                        delay[i]=Site==CampusSite.Mixed?(i==2?3.1f:4.7f):
+                            North?Attack.Delay+.025f:Mathf.Min(Attack.Delay+.19f,.78f);
                         Burst=.47f;
                         bool hit=Site==CampusSite.Mixed?Vector3.Distance(player,Target[i])<Radius(i):InPattern(player);
                         Blocked=hit && Guard>0;
@@ -128,6 +130,14 @@ namespace RealmOfInk.Combat
             return index;
         }
 
+        public bool RaiseGuard()
+        {
+            if(Failed || Cleared || Parry>0) return false;
+            Guard=1.25f;
+            Parry=2.5f;
+            return true;
+        }
+
         public bool Cast(int index,bool pulse,bool shield,int lines=0,bool closed=false,float charge=1)
         {
             if(Failed || index<0 || index>=Count || Health[index]<=0) return false;
@@ -137,7 +147,7 @@ namespace RealmOfInk.Combat
             if(storm) Pulse=3.2f;
             Strike=.24f;
             Focus=index;
-            if(closed && Parry<=0) { Guard=1.25f; Parry=2.5f; }
+            if(closed) RaiseGuard();
             int brush=Site==CampusSite.Mixed?6:Mathf.RoundToInt(6*Mathf.Clamp01(charge/.62f));
             for(int i=0;i<Count;i++)
             {

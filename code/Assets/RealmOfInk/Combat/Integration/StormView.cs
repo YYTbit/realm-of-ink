@@ -122,7 +122,7 @@ namespace RealmOfInk.Combat.Integration
                 if(hit<StormPack.Count)
                 {
                     float previous=pack.Parry;
-                    pack.Cast(hit,false,false,wave.Lines,wave.Closed,wave.Charge);
+                    pack.Cast(hit,false,false,wave.Lines,wave.Closed && !pack.North,wave.Charge);
                     if(pack.Parry>previous) sound.Play("Veil",.19f);
                 }
                 Impact(wave);
@@ -199,7 +199,7 @@ namespace RealmOfInk.Combat.Integration
                 wave.FinishStep();
                 if(wave.Target>=100) continue;
                 if(wave.Target<0) continue;
-                if(wave.Target==0) fight.InkImpact(wave.Closed,wave.Charge);
+                if(wave.Target==0) fight.InkImpact(false,wave.Charge);
                 Impact(wave);
             }
             lastBoss=boss;

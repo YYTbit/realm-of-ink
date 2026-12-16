@@ -169,7 +169,11 @@ namespace RealmOfInk.Combat
         void Damage(bool enemy,float amount,Element element)
         {
             if(enemy) Strikes++;
-            else Wounds++;
+            else
+            {
+                Wounds++;
+                if(ExternalSettlement) Debug.Log($"Impact Dragon at {Steps/60f:F2}s hp={Fight.HP:0}");
+            }
             (enemy?guardian:student).Flash();
             damage=(enemy?(ExternalSettlement?"苍龙  −":"镇灵兽  −"):"学子  −")+Mathf.RoundToInt(amount);
             damageTime=.52f;
@@ -274,11 +278,12 @@ namespace RealmOfInk.Combat
         Command CampusDemo()
         {
             var f=Fight;
-            if(f.State!=Beast.Warn) return default;
+            // Commit to the stroke early. At lethal range, react to the locked target.
+            if(f.State!=Beast.Warn || f.HP>f.CampusDamage || f.Clock<.16f) return default;
             Vector3 along=f.ChargeAttack.Heading;
             Vector3 escape=f.Attack.Close?Vector3.Cross(along,Vector3.up):along;
             // Keep the chosen side through the warning, even after crossing the centre line.
-            if(Vector3.Dot(escape,f.Target)>0) escape=-escape;
+            if(Vector3.Dot(escape,f.Target-Vector3.forward*15)>0) escape=-escape;
             return new Command { Direction=escape };
         }
 
@@ -432,11 +437,16 @@ namespace RealmOfInk.Combat
 
         void Follow(Encounter f)
         {
-            if((f.Locked || ExternalSettlement && Playback) && (!firstPerson || Playback)) yaw=Quaternion.LookRotation(f.Boss-f.Player).eulerAngles.y;
+            var bearing=f.Boss-f.Player;
+            if((f.Locked || ExternalSettlement && Playback) && (!firstPerson || Playback) && bearing.sqrMagnitude>.0001f)
+                yaw=Quaternion.LookRotation(bearing).eulerAngles.y;
             if(firstPerson)
             {
-                float demonstration=ExternalSettlement?Mathf.DeltaAngle(0,Quaternion.LookRotation(f.DragonHead-f.Body-Vector3.up*1.72f).eulerAngles.x):5;
-                PlaceCamera(f.Body+Vector3.up*1.72f,Quaternion.Euler(Playback?demonstration:eyePitch,yaw,0));
+                const float demonstration=5;
+                var viewpoint=f.Body+Vector3.up*1.72f;
+                var rotation=ExternalSettlement && Playback && (f.DragonHead-viewpoint).sqrMagnitude>.01f
+                    ? Quaternion.LookRotation(f.DragonHead-viewpoint) : Quaternion.Euler(Playback?demonstration:eyePitch,yaw,0);
+                PlaceCamera(viewpoint,rotation);
                 return;
             }
             // Offset the locked camera so the player does not hide the telegraph or the boss.

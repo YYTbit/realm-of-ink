@@ -365,9 +365,14 @@ def glyph(char,x,y,f,width):
     bpy.data.curves.remove(curve)
 for f,title,date in [(-1,'國立中山大學','中華民國二十四年二月一日'),(1,'格致誠正修齊治平','中華民國二十四年春')]:
     pitch=5.55/len(title)
-    for i,char in enumerate(title):
-        glyph(char,(i-(len(title)-1)*.5)*pitch*f,9.12,f,pitch*.997)
-    for u,words in [(2.874,date),(-2.874,'鄒魯敬書')]:
+    if f<0:
+        import runpy
+        runpy.run_path(str(root/'tools/art/north_gate.py'))['inscription'](geom)
+    else:
+        for i,char in enumerate(title):
+            glyph(char,(i-(len(title)-1)*.5)*pitch*f,9.12,f,pitch*.997)
+    margin=2.74 if f<0 else 2.874
+    for u,words in [(margin,date),(-margin,'鄒魯敬書')]:
         for k,char in enumerate(words):glyph(char,-u*f,9.12+((len(words)-1)*.5-k)*.114,f,.107)
 bpy.data.fonts.remove(font)
 part('Hall')

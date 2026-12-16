@@ -16,6 +16,9 @@ namespace RealmOfInk.Spatial
         private Vector3 savedPosition;
         private Quaternion savedRotation;
         private bool dragging;
+        public Vector2? Nib => Drawing && stroke.Count>0
+            ? (Vector2)(picker.ViewCamera.WorldToViewportPoint((stroke[stroke.Count-1]+Vector3.up*.035f)*scale))
+            : (Vector2?)null;
         public bool Drawing { get; private set; }
         public const float NearBank = -5.1f;
         public const float FarBank = -2.55f;
@@ -64,7 +67,16 @@ namespace RealmOfInk.Spatial
             var camera = picker.ViewCamera.transform;
             savedPosition = camera.position;
             savedRotation = camera.rotation;
-            camera.SetPositionAndRotation(new Vector3(0, 7.5f, -3.825f) * scale, Quaternion.Euler(90, 0, 0));
+            if (rightButton && rig.FirstPerson)
+            {
+                // Look down at the two rings from the bank, keeping both in the eye camera.
+                var eye = savedPosition;
+                eye.z = Mathf.Min(eye.z, StartPad.z * scale - 1.25f);
+                var near = (StartPad * scale - eye).normalized;
+                var far = (EndPad * scale - eye).normalized;
+                camera.SetPositionAndRotation(eye, Quaternion.LookRotation(near + far));
+            }
+            else camera.SetPositionAndRotation(new Vector3(0, 7.5f, -3.825f) * scale, Quaternion.Euler(90, 0, 0));
             if (bridge.Root) bridge.Root.SetActive(false);
             Hint = rightButton?"按住左键连接两岸金环，松手成桥    右键取消":"按住左键连接两岸金环，松手成桥  ·  Esc 取消";
         }
@@ -103,7 +115,7 @@ namespace RealmOfInk.Spatial
             stroke.Add(point);
             ink.color = invalid ? new Color(1, 0.35f, 0.18f) : new Color(0.35f, 1, 0.87f);
             preview.positionCount = stroke.Count;
-            preview.SetPosition(stroke.Count - 1, (point + Vector3.up * 0.14f) * scale);
+            preview.SetPosition(stroke.Count - 1, (point + Vector3.up * 0.035f) * scale);
         }
 
         private bool SnapStroke()
@@ -115,24 +127,32 @@ namespace RealmOfInk.Spatial
             if (reverse) stroke.Reverse();
             // Keep the landings perpendicular to the banks and reject loops.
             float last = StartPad.z;
-            float bend = 0;
-            int count = 0;
             foreach (var point in stroke)
             {
                 if (point.z < last - 0.45f) return false;
                 last = Mathf.Max(last, point.z);
-                if (point.z < NearBank || point.z > FarBank) continue;
-                bend += point.x;
-                count++;
             }
-            float offset = count == 0 ? 0 : Mathf.Clamp(bend / count * 1.5f, -0.65f, 0.65f);
-            stroke.Clear();
-            for (int i = 0; i <= 16; i++)
+            // Resample across the river. A short Gaussian removes mouse jitter
+            // while retaining separate left and right bends in a single stroke.
+            var path = new Vector3[17];
+            for (int i = 0; i < path.Length; i++)
             {
                 float t = i / 16f;
-                float arch = 4 * t * (1 - t);
-                stroke.Add(Vector3.Lerp(StartPad, EndPad, t) + Vector3.right * (offset * arch * arch));
+                var p = Vector3.Lerp(StartPad, EndPad, t);
+                float sum = 0, weight = 0;
+                foreach (var point in stroke)
+                {
+                    float dz = point.z - p.z;
+                    float w = Mathf.Exp(-7f * dz * dz);
+                    sum += w * point.x;
+                    weight += w;
+                }
+                float taper = Mathf.SmoothStep(0, 1, Mathf.Min(t, 1 - t) * 4);
+                p.x = taper * Mathf.Clamp(sum / Mathf.Max(.001f, weight), -.65f, .65f);
+                path[i] = p;
             }
+            stroke.Clear();
+            stroke.AddRange(path);
             return true;
         }
 
@@ -144,13 +164,15 @@ namespace RealmOfInk.Spatial
                 renderer.gameObject.layer = layer;
         }
 
-        public bool BuildDemoBridge()
+        public void SampleDemoBridge(float progress)
         {
-            if (Drawing || !preview) return false;
-            Begin();
-            stroke.Add(StartPad);
-            stroke.Add(EndPad);
-            return Finish();
+            float t = Mathf.SmoothStep(0, 1, progress);
+            float drift = .34f * Mathf.Sin(5.7f*t) + .088f * Mathf.Sin(15*t)
+                        + .037f * Mathf.Sin(34*t) + .018f * Mathf.Sin(51*t);
+            Vector3 point = Vector3.Lerp(StartPad, EndPad, t);
+            point.x = drift * Mathf.Sin(Mathf.PI*t);
+            point.y = 0;
+            Sample(picker.ViewCamera.WorldToScreenPoint(point * scale));
         }
 
         public bool Finish()

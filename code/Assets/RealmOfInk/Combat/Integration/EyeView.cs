@@ -36,7 +36,7 @@ namespace RealmOfInk.Combat.Integration
             }
         }
 
-        public void Draw(Camera view, Vector3 anchor, float flash, Encounter fight, bool manual)
+        public void Draw(Camera view, Vector3 anchor, float flash, Encounter fight, bool manual, Vector2? bridgeNib=null)
         {
             if(!root || view!=lens)
             {
@@ -93,9 +93,9 @@ namespace RealmOfInk.Combat.Integration
             left.localPosition+=new Vector3(.105f,.043f,.158f)*reach;
             right.localPosition=new Vector3(.314f+.013f*sway-.19f*swing-.04f*cast-.03f*lean,-.208f+h-.019f*sway+.052f*cast+.086f*swing+.04f*charge,.487f+.028f*sway+.13f*swing-.046f*charge);
             right.localRotation=Quaternion.Euler(13+26*swing+10*cast,1,12+3*sway+48*swing-17*charge-9*lean);
-            if(ink.Drawing)
+            if(bridgeNib.HasValue || ink.Drawing)
             {
-                var nib=ink.Nib;
+                var nib=bridgeNib ?? ink.Nib;
                 var point=view.ViewportToWorldPoint(new Vector3(nib.x,nib.y,.69f));
                 var dir=ink.Tangent;
                 right.localRotation=Quaternion.Euler(26+dir.y*11,9,32+dir.x*17);

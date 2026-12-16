@@ -14,7 +14,7 @@
 
 ### 在 Blender 中重新导出
 
-Unity 直接读取已提交的 `Lingnan.bytes`。重建源模型时，先将 [LXGW WenKai TC Regular](https://raw.githubusercontent.com/google/fonts/590eaaa6aa9447b4b7165d7768511a3ace35af5a/ofl/lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf) 保存为 `artifacts/refs/Wen.ttf`，然后在仓库根目录执行以下命令。脚本检查字体 SHA-256，再将题字转成三角面。字形采用霞鹜文楷，保留原题文字与阅读方向。
+Unity 直接读取已提交的 `Lingnan.bytes`。重建源模型时，先将 [LXGW WenKai TC Regular](https://raw.githubusercontent.com/google/fonts/590eaaa6aa9447b4b7165d7768511a3ace35af5a/ofl/lxgwwenkaitc/LXGWWenKaiTC-Regular.ttf) 保存为 `artifacts/refs/Wen.ttf`，然后在仓库根目录执行以下命令。脚本检查字体 SHA-256，再将题字转成三角面。北门正面六字参照[中山医学院图集原图](https://zssom.sysu.edu.cn/sites/default/files/inline-images/zssom01.jpg)描出笔形，由 [north_gate.py](../../tools/art/north_gate.py) 提供轮廓，在 Blender 中挤出成形。背面和两侧小字沿用霞鹜文楷。见[实机近景](../../demo/art/north-inscription.jpg)。
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python tools/art/lingnan.py
