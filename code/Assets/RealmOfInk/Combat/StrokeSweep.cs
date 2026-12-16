@@ -6,6 +6,17 @@ namespace RealmOfInk.Combat
     // Each separating axis restricts the same interval of possible contact times.
     public static class StrokeSweep
     {
+        public static int DropMask(Vector3[] drops,int count,Vector3 position,Vector3 step,Bounds box,Vector3 drift)
+        {
+            int mask=0;
+            for(int i=0;i<count;i++)
+            {
+                Vector3 p=position+drops[i];
+                if(Contact(p,p,step,box,drift,out _,out _)) mask|=1<<i;
+            }
+            return mask;
+        }
+
         public static bool Contact(Vector3 a,Vector3 b,Vector3 step,Bounds box,Vector3 drift,
                                    out float time,out Vector3 point)
         {

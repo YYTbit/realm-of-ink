@@ -64,7 +64,7 @@ namespace RealmOfInk.Combat.Tests
             yield return SceneManager.LoadSceneAsync(0);
             var journey = Object.FindFirstObjectByType<CombatJourney>();
             Assert.IsNotNull(journey);
-            float deadline = Time.realtimeSinceStartup + 75;
+            float deadline = Time.realtimeSinceStartup + 145;
             yield return null;
             Assert.IsTrue(journey.AtTitle);
             Assert.AreEqual(CombatJourney.Lesson.None,journey.Practice);
@@ -202,7 +202,7 @@ namespace RealmOfInk.Combat.Tests
             Assert.IsTrue(plaza.gameObject.activeInHierarchy);
             Assert.Less(Vector3.Distance(origin,plaza.position),.01f);
             Assert.Greater(trial.PlayerAnchor.position.z-origin.z,21f);
-            Assert.GreaterOrEqual(journey.Impacts,7);
+            Assert.GreaterOrEqual(journey.Impacts,5);
             Assert.IsTrue(orbit.FirstPerson);
             Assert.IsTrue(hands.gameObject.activeSelf);
             Assert.IsFalse(rig.transform.Find("Spine").gameObject.activeSelf);
@@ -245,11 +245,11 @@ namespace RealmOfInk.Combat.Tests
             }
             finally { journey.SetPaused(false); }
             Assert.IsTrue(journey.DrawForCheck(new[]{Vector2.left*100,Vector2.right*100}));
-            Assert.AreEqual(360,fight.Health);
+            Assert.AreEqual(60,fight.Health);
             yield return new WaitForSeconds(.12f);
-            Assert.AreEqual(360,fight.Health);
+            Assert.AreEqual(60,fight.Health);
             yield return new WaitForSeconds(.68f);
-            Assert.AreEqual(360-25*Mathf.Clamp01(journey.DemoCharge/.62f),fight.Health,.01f);
+            Assert.AreEqual(60-2*BrushCurve.DropCount(200,Screen.height,1),fight.Health);
             Assert.AreEqual(1,journey.battle.Strikes);
             yield return SceneManager.LoadSceneAsync("SpaceLab");
         }

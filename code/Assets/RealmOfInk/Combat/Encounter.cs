@@ -43,6 +43,8 @@ namespace RealmOfInk.Combat
         public float Exposed { get; private set; }
         public float Rooted { get; private set; }
         public bool Second { get; private set; }
+        public const float GuardDuration=1.25f, GuardCooldown=2.5f;
+        public float MaxHealth => OnCampus ? 60 : MaxBoss;
         public int CampusDamage => Second ? 37 : 34;
         public bool Finished => Health <= 0 || HP <= 0;
         public float Warning => OnCampus ? (Attack.Close?(Second?.47f:.54f):Second?.54f:.61f) : Second ? .82f : 1.08f;
@@ -88,7 +90,18 @@ namespace RealmOfInk.Combat
             return Touch(a + ab * t, r, center, s);
         }
 
-        public bool OnCampus { get; set; }
+        bool campus;
+        public bool OnCampus
+        {
+            get=>campus;
+            set
+            {
+                if(campus==value) return;
+                float fraction=Health/MaxHealth;
+                campus=value;
+                Health=MaxHealth*fraction;
+            }
+        }
         Vector3 Constrain(Vector3 point,float radius)
         {
             if(!OnCampus) return Vector3.ClampMagnitude(point,Arena-radius);
@@ -312,20 +325,18 @@ namespace RealmOfInk.Combat
         public bool RaiseGuard()
         {
             if(Finished || GuardRecovery>0) return false;
-            Ward=Mathf.Max(Ward,1.25f);
+            Ward=Mathf.Max(Ward,GuardDuration);
             wardPower=Mathf.Max(1,wardPower);
-            if(OnCampus) GuardRecovery=2.5f;
+            if(OnCampus) GuardRecovery=GuardCooldown;
             return true;
         }
 
-        public void InkImpact(bool loop,float charge=1)
+        public void InkImpact(bool loop,int drops=BrushCurve.MaxDrops)
         {
             if(Finished || State==Beast.Transform) return;
-            if(loop) RaiseGuard();
+            if(loop) { RaiseGuard(); return; }
             if(!OnCampus) { Hit(36,Second?Element.Fire:Element.Wood,2); return; }
-            float damage=Mathf.Clamp01(charge/.62f)*(Second?20:25);
-            if(State==Beast.Recover) damage*=1.5f;
-            if(damage>=1) Hit(damage,Element.Wood,2);
+            if(drops>0) Hit(BrushCurve.Damage(drops),Element.Wood,2);
         }
 
         void Hit(float amount, Element element, int force)
@@ -336,7 +347,7 @@ namespace RealmOfInk.Combat
             if (!Second && Exposed <= 0 && element != Element.Metal) amount *= .55f;
             if (Second && element == Element.Fire) amount *= 1.65f;
             float prior = Health;
-            Health = Mathf.Max(Second ? 0 : MaxBoss / 2, Health - amount);
+            Health = Mathf.Max(Second || OnCampus ? 0 : MaxHealth / 2, Health - amount);
             Combo++;
             BestCombo = Math.Max(BestCombo, Combo);
             chainTime = 2.5f;
@@ -349,7 +360,7 @@ namespace RealmOfInk.Combat
                 Ward = Flight = 0;
                 BossDefeated?.Invoke(Id);
             }
-            else if (!Second && Health <= MaxBoss / 2)
+            else if (!Second && Health <= MaxHealth / 2)
             {
                 Second = true;
                 phaseAttacks=0;

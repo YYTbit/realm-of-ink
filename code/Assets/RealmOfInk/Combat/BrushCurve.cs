@@ -19,6 +19,17 @@ namespace RealmOfInk.Combat
             return 1-Mathf.Exp(-1.55f*ink);
         }
 
+        public const int MaxDrops=6, DamagePerDrop=2;
+        public static int Damage(int hits)=>Mathf.Clamp(hits,0,MaxDrops)*DamagePerDrop;
+
+        public static int DropCount(float length,float height,float readiness)
+        {
+            if(length<17 || height<=0) return 0;
+            float count=Mathf.Min(MaxDrops,10*length/height);
+            float fill=Mathf.Clamp01(readiness);
+            return Mathf.Clamp(Mathf.FloorToInt(count*fill*fill+.0001f),1,MaxDrops);
+        }
+
         public static float Diameter(float charge)=>1.4f+7.6f*Mathf.Clamp01(charge);
         public static float Pressure(float u,bool loop)
         {

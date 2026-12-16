@@ -81,7 +81,7 @@ namespace RealmOfInk.Combat.Tests
         {
             var f=new Encounter("campus",Vector3.zero,Vector3.forward*27){OnCampus=true};
             f.Lift(22);
-            if(lightning) for(int i=0;i<8;i++) f.InkImpact(false);
+            if(lightning) for(int i=0;i<3;i++) f.InkImpact(false);
             int last=0,count=0;
             for(int frame=1;frame<=620 && !f.Finished;frame++)
             {
@@ -144,12 +144,49 @@ namespace RealmOfInk.Combat.Tests
         }
 
         [Test]
+        public void DropsFollowLengthAndIgnoreOverlappingWingBounds()
+        {
+            foreach(int height in new[]{720,900,1080,2160})
+            {
+                Assert.AreEqual(1,BrushCurve.DropCount(height*.1f,height,1));
+                Assert.AreEqual(3,BrushCurve.DropCount(height*.3f,height,1));
+                Assert.AreEqual(6,BrushCurve.DropCount(height*.6f,height,1));
+                Assert.AreEqual(6,BrushCurve.DropCount(height*2,height,1));
+                Assert.AreEqual(1,BrushCurve.DropCount(height*.6f,height,.5f));
+            }
+            Vector3[] points=new Vector3[6];
+            for(int i=0;i<6;i++) points[i]=Vector3.right*(i-2.5f);
+            int HitMask(float x)=>StrokeSweep.DropMask(points,6,Vector3.back*4,Vector3.forward*8,
+                new Bounds(Vector3.right*x,new Vector3(1.2f,1,1)),Vector3.zero);
+            Assert.AreEqual(12,HitMask(0));
+            Assert.AreEqual(14,HitMask(0)|HitMask(-1));
+            Assert.AreEqual(0,HitMask(5));
+            var bird=new StormPack(CampusSite.Gate);
+            var lion=new StormPack(CampusSite.School);
+            var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
+            for(int n=1;n<=6;n++)
+            {
+                for(int tick=0;tick<90 && f.State==Beast.Transform;tick++) f.Tick(default);
+                int prior=bird.Health[2];
+                float hp=f.Health;
+                lion.Cast(2,false,false,1,false,n);
+                bird.Cast(2,false,false,1,false,n);
+                f.InkImpact(false,n);
+                Assert.AreEqual(2*n,prior-bird.Health[2]);
+                Assert.AreEqual(2*n,prior-lion.Health[2]);
+                Assert.AreEqual(2*n,hp-f.Health);
+            }
+        }
+
+        [Test]
         public void DifficultyIncreasesAcrossThreeSites()
         {
             var lion=new StormPack(CampusSite.School);
             var bird=new StormPack(CampusSite.Gate);
             var dragon=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
-            Assert.Less(lion.MaxHealth,bird.MaxHealth);
+            Assert.AreEqual(60,lion.MaxHealth);
+            Assert.AreEqual(60,bird.MaxHealth);
+            Assert.AreEqual(60,dragon.MaxHealth);
             Assert.Less(lion.Damage,bird.Damage);
             Assert.Greater(lion.Charge.Cooldown,bird.Charge.Cooldown);
             Assert.Greater(bird.Charge.Cooldown,dragon.ChargeAttack.Cooldown);
@@ -165,7 +202,7 @@ namespace RealmOfInk.Combat.Tests
         {
             var dragon=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
             for(int i=0;i<120 && dragon.HP==100;i++) dragon.Tick(default);
-            for(int i=0;i<8;i++) dragon.InkImpact(false);
+            for(int i=0;i<3;i++) dragon.InkImpact(false);
             Assert.IsTrue(dragon.Second);
             for(int i=0;i<300 && dragon.HP==66;i++) dragon.Tick(default);
             Assert.AreEqual(29,dragon.HP);
@@ -191,7 +228,7 @@ namespace RealmOfInk.Combat.Tests
             Assert.AreEqual(100,bird.Life);
             Assert.AreEqual(100,dragon.HP);
             Assert.AreEqual(bird.MaxHealth,bird.Health[2]);
-            Assert.AreEqual(Encounter.MaxBoss,dragon.Health);
+            Assert.AreEqual(60,dragon.Health);
         }
 
         [Test]
@@ -223,31 +260,52 @@ namespace RealmOfInk.Combat.Tests
         {
             var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
             f.InkImpact(false);
-            Assert.AreEqual(335,f.Health);
-            for(int i=0;i<7;i++) f.InkImpact(false);
+            Assert.AreEqual(48,f.Health);
+            f.InkImpact(false);
+            f.InkImpact(false,3);
             Assert.AreEqual(Beast.Transform,f.State);
             f.InkImpact(false);
-            Assert.AreEqual(180,f.Health);
+            Assert.AreEqual(30,f.Health);
             for(int i=0;i<90 && f.State==Beast.Transform;i++) f.Tick(default);
             f.InkImpact(false);
-            Assert.AreEqual(160,f.Health);
+            Assert.AreEqual(18,f.Health);
             for(int i=0;i<100 && f.State!=Beast.Recover;i++) f.Tick(default);
             Assert.AreEqual(Beast.Recover,f.State);
             f.InkImpact(false);
-            Assert.AreEqual(130,f.Health);
+            Assert.AreEqual(6,f.Health);
+        }
+
+        [Test]
+        public void RecoveringDragonTakesBaseDamageInBothPhases()
+        {
+            var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
+            for(int tick=0;tick<160 && f.State!=Beast.Recover;tick++) f.Tick(default);
+            Assert.AreEqual(Beast.Recover,f.State);
+            f.InkImpact(false);
+            Assert.AreEqual(48,f.Health);
+            f.InkImpact(false);
+            f.InkImpact(false,3);
+            Assert.AreEqual(30,f.Health);
+            Assert.IsTrue(f.Second);
+            for(int tick=0;tick<200 && f.State!=Beast.Recover;tick++) f.Tick(default);
+            Assert.AreEqual(Beast.Recover,f.State);
+            f.InkImpact(false);
+            Assert.AreEqual(18,f.Health);
+            f.InkImpact(true);
+            Assert.AreEqual(18,f.Health);
         }
 
         [Test]
         public void BriefStrokesAndRepeatedWardsAreWeaker()
         {
             var bird=new StormPack(CampusSite.Gate);
-            bird.Cast(2,false,false,1,true,.62f);
-            Assert.AreEqual(bird.MaxHealth-6,bird.Health[2]);
+            bird.Cast(2,false,false,1,true,6);
+            Assert.AreEqual(60,bird.Health[2]);
             bird.Step(.33f,Vector3.zero);
             float guard=bird.Guard;
-            bird.Cast(2,false,false,1,true,.1f);
+            bird.Cast(2,false,false,1,true,1);
             Assert.AreEqual(guard,bird.Guard);
-            Assert.AreEqual(bird.MaxHealth-7,bird.Health[2]);
+            Assert.AreEqual(60,bird.Health[2]);
             var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
             f.InkImpact(true);
             for(int i=0;i<25;i++) f.Tick(default);
@@ -255,6 +313,28 @@ namespace RealmOfInk.Combat.Tests
             f.InkImpact(true);
             Assert.AreEqual(guard,f.Ward);
             Assert.Greater(f.GuardRecovery,1.9f);
+            Assert.AreEqual(60,f.Health);
+        }
+
+        [TestCase(0,48,48)]
+        [TestCase(1,32,32)]
+        [TestCase(2,0,0)]
+        public void SixStrokesDealDamageOnlyWithOpenLines(int pattern,int birdDamage,int dragonDamage)
+        {
+            var bird=new StormPack(CampusSite.Gate);
+            var dragon=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
+            for(int i=0;i<6;i++)
+            {
+                bool loop=pattern==2 || pattern==1 && i%3==0;
+                bird.Cast(2,false,false,1,loop,4);
+                if(dragon.State==Beast.Transform)
+                    for(int tick=0;tick<90 && dragon.State==Beast.Transform;tick++) dragon.Tick(default);
+                dragon.InkImpact(loop,4);
+            }
+            Assert.AreEqual(birdDamage,bird.MaxHealth-bird.Health[2]);
+            Assert.AreEqual(dragonDamage,dragon.MaxHealth-dragon.Health);
+            Assert.AreEqual(pattern>0,bird.Guard>0);
+            Assert.AreEqual(pattern>0,dragon.Ward>0);
         }
 
         [Test]
@@ -278,7 +358,7 @@ namespace RealmOfInk.Combat.Tests
         {
             var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
             f.Lift(13);
-            if(lightning) for(int i=0;i<8;i++) f.InkImpact(false);
+            if(lightning) for(int i=0;i<3;i++) f.InkImpact(false);
             for(int i=0;i<160 && f.State!=Beast.Warn;i++) f.Tick(default);
             Assert.AreEqual(Beast.Warn,f.State);
             Assert.AreEqual(13,f.MarkHeight);

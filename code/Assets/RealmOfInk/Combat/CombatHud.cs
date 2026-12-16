@@ -82,9 +82,9 @@ namespace RealmOfInk.Combat
                 Panel(369,24,542,86,Night);
                 string move=f.Attack.Close?"苍龙穿云":f.Second?"天雷":"龙息";
                 Label(369,27,542,"肆    怀士堂    /    苍龙     "+(f.Second?"二":"一")+"阶段",22,Paper,true);
-                Bar(391,65,498,f.Health/Encounter.MaxBoss,Amber);
+                Bar(391,65,498,f.Health/f.MaxHealth,Amber);
                 string hint=f.State==Beast.Warn?$"{move}将至    {f.Warning-f.Clock:F1} 秒    横移避开":
-                    f.State==Beast.Transform?"苍龙腾云    雷暴将至":f.State==Beast.Recover?"苍龙收势    此刻命中伤害提升":f.Blocked?"护体抵挡":$"{f.Health:0} / 360";
+                    f.State==Beast.Transform?"苍龙腾云    雷暴将至":f.State==Beast.Recover?"苍龙收势    瞄准龙首反击":f.Blocked?"护体抵挡":$"{f.Health:0} / {f.MaxHealth:0}";
                 Label(369,77,542,hint,17,f.State==Beast.Warn?Vermilion:Paper,true);
                 Panel(979,24,273,78,Night);
                 Label(990,29,250,$"距离 {Vector3.Distance(f.Body,f.DragonHead):F0} m",17,Paper,true);
@@ -105,7 +105,7 @@ namespace RealmOfInk.Combat
             }
             Panel(362,24,556,96,Night);
             Label(362,29,556,(ExternalSettlement?"苍龙    /    ":"红棉镇灵兽    /    ")+(f.Second?"生灵":"镇山"),25,Paper,true);
-            Bar(386,73,508,f.Health/Encounter.MaxBoss,Vermilion);
+            Bar(386,73,508,f.Health/f.MaxHealth,Vermilion);
             Label(362,82,556,States[(int)f.State]+"     "+Mathf.CeilToInt(f.Health)+" / 360    ·    "+
                 (f.Second?"火系克制":f.Exposed>0?"石甲已破":"木系破甲"),17,Amber,true);
             Panel(1012,24,242,94,Night);
