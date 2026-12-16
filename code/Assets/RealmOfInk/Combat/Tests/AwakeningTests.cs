@@ -6,6 +6,27 @@ namespace RealmOfInk.Combat.Tests
     public sealed class AwakeningTests
     {
         [Test]
+        public void CampusEncountersHaveOneIndependentTargetPerSite()
+        {
+            var peng=new StormPack(CampusSite.School);
+            var qilin=new StormPack(CampusSite.Gate);
+            Assert.AreEqual(1,peng.Alive);
+            Assert.AreEqual(1,qilin.Alive);
+            Assert.Greater(peng.Position[peng.Focus].z,6);
+            Assert.Less(qilin.Position[qilin.Focus].x,-35);
+            for(int i=0;i<7;i++) Assert.IsTrue(peng.Cast(peng.Focus,false,false,1));
+            Assert.IsTrue(peng.Cleared);
+            Assert.IsFalse(peng.Cast(peng.Focus,false,false,1));
+            Assert.AreEqual(qilin.MaxHealth,qilin.Health[qilin.Focus]);
+            Assert.IsFalse(qilin.Cleared);
+            qilin.Step(.5f,Vector3.up*4);
+            var grounded=new StormPack(CampusSite.Gate);
+            grounded.Step(.5f,Vector3.zero);
+            Assert.AreEqual(grounded.Position[grounded.Focus],qilin.Position[qilin.Focus]);
+            Assert.That(qilin.Position[qilin.Focus].y,Is.InRange(3.16f,4.14f));
+        }
+
+        [Test]
         public void MidStrokeCrossesThinWallBetweenFrames()
         {
             var box=new Bounds(new Vector3(0,0,5),new Vector3(.2f,.5f,.02f));

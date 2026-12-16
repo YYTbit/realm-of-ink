@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace RealmOfInk.Combat
 {
+    public enum CampusSite { Mixed, School, Gate }
+
     public sealed class StormPack
     {
         public const int Count=5;
@@ -11,6 +13,31 @@ namespace RealmOfInk.Combat
         readonly float[] delay={1.45f,2.4f,3.5f,4.2f,2.95f};
         public float Age, Guard, Parry, Pulse, Strike, Impact;
         public int Life=100, Focus=2;
+        public CampusSite Site { get; }
+        public bool North=>Site==CampusSite.Gate;
+        public int MaxHealth=>North?54:42;
+
+        public StormPack(CampusSite site=CampusSite.Mixed)
+        {
+            Site=site;
+            if(site==CampusSite.Mixed) return;
+            for(int i=0;i<Count;i++) Health[i]=i==Focus?MaxHealth:0;
+            Position[Focus]=Station(Focus,Vector3.zero);
+            delay[Focus]=2.1f;
+        }
+
+        Vector3 Station(int i,Vector3 player)
+        {
+            float p=Age*1.48f+i*1.23f;
+            float side=(i-2)*2.22f+.74f*Mathf.Sin(p);
+            float height=(i==2?3.65f:1.78f+.46f*Mathf.Cos(p))+player.y*(i==2?.92f:.69f);
+            if(North)
+                return new Vector3(-36.4f+1.45f*Mathf.Cos(p),3.65f+.48f*Mathf.Sin(p),1.95f*Mathf.Sin(Age*1.2f));
+            if(Site==CampusSite.School)
+                return new Vector3(2.25f*Mathf.Sin(Age*1.4f)+player.x*.22f,3.4f+player.y*.67f+.56f*Mathf.Sin(p),8.4f+player.z*.36f+.6f*Mathf.Cos(p));
+            return new Vector3(side+player.x*.32f,height,(i==2?7.6f:5.7f+.98f*Mathf.Cos(p))+player.z*.41f);
+        }
+
         public int Alive
         {
             get { int n=0; foreach(int hp in Health) if(hp>0) ++n; return n; }
@@ -33,16 +60,12 @@ namespace RealmOfInk.Combat
             {
                 Hit[i]=Mathf.Max(0,Hit[i]-dt);
                 if(Health[i]<=0) continue;
-                float p=Age*1.48f+i*1.23f;
-                var site=new Vector3((i-2)*2.22f+.74f*Mathf.Sin(p),i==2?3.65f:1.78f+.46f*Mathf.Cos(p),i==2?7.6f:5.7f+.98f*Mathf.Cos(p));
-                site.y+=player.y*(i==2?.92f:.69f);
-                site.x+=player.x*.32f;
-                site.z+=player.z*.41f;
+                var site=Station(i,player);
                 if(Warning[i]>0)
                 {
                     Warning[i]=Mathf.Max(0,Warning[i]-dt);
                     float dive=Mathf.Pow(1-Warning[i],3);
-                    site=Vector3.Lerp(site,Target[i]+new Vector3(0,1.15f,1.4f),dive*.78f);
+                    site=Vector3.Lerp(site,Target[i]+(North?new Vector3(-1.4f,1.15f,0):new Vector3(0,1.15f,1.4f)),dive*.78f);
                     if(Warning[i]==0)
                     {
                         Lost++;

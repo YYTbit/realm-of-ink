@@ -55,7 +55,7 @@ namespace RealmOfInk.Combat
         {
             art=new Studio(pigment);
             arena=Joint(transform,"Combat");
-            art.Court(arena);
+            if(!ExternalSettlement) art.Court(arena);
             burst=new DragonBurst(art,arena);
             surgeRing=art.Circle(arena,Teal,1,.096f).transform;
             student.Build(art);
@@ -106,6 +106,19 @@ namespace RealmOfInk.Combat
             return arrow;
         }
 
+        Vector3 entrance=Vector3.back*4;
+        float entranceLift,entryYaw,entryPitch;
+        public void JoinCampus(Camera campusView,Vector3 feet,bool eye)
+        {
+            view=campusView;
+            transform.position=new Vector3(0,.14f,13.3f);
+            entrance=transform.InverseTransformPoint(feet);
+            entranceLift=Mathf.Max(0,entrance.y);
+            entrance.y=0;
+            entryYaw=eye?view.transform.eulerAngles.y:0;
+            entryPitch=eye?Mathf.DeltaAngle(0,view.transform.eulerAngles.x):0;
+        }
+
         public void ResetTrial(bool playback)
         {
             if(Fight!=null)
@@ -117,18 +130,25 @@ namespace RealmOfInk.Combat
             Release(ref drawnSword);
             Release(ref drawnShield);
             Strikes=Wounds=ProjectedStrokes=BoundEntities=0;
-            Fight=new Encounter(encounterId,Vector3.back*4,Vector3.forward*4);
+            Fight=new Encounter(encounterId,entrance,Vector3.forward*4){OnCampus=ExternalSettlement};
+            if(!playback) Fight.Lift(entranceLift);
             Fight.BossDefeated+=Victory;
             Fight.Damaged+=Damage;
             Steps=0;
-            eyePitch=0;
-            yaw=damageTime=endTime=accumulator=0;
+            eyePitch=entryPitch;
+            yaw=entryYaw;
+            damageTime=endTime=accumulator=0;
             pitch=19;
             pending=default;
             Playback=playback;
-            if(playback) debug=true;
+            debug=playback && !ExternalSettlement;
             student.transform.localRotation=Quaternion.identity;
             guardian.transform.localRotation=Quaternion.Euler(0,180,0);
+            if(ExternalSettlement)
+            {
+                student.transform.localPosition=Fight.Body;
+                guardian.transform.localPosition=Fight.Boss;
+            }
             Started?.Invoke(Fight);
         }
 
@@ -153,7 +173,7 @@ namespace RealmOfInk.Combat
             if(enemy) Strikes++;
             else Wounds++;
             (enemy?guardian:student).Flash();
-            damage=(enemy?"镇灵兽  −":"学子  −")+Mathf.RoundToInt(amount);
+            damage=(enemy?(ExternalSettlement?"盘古  −":"镇灵兽  −"):"学子  −")+Mathf.RoundToInt(amount);
             damageTime=.52f;
         }
 
@@ -289,7 +309,7 @@ namespace RealmOfInk.Combat
         void Update()
         {
             if(Mode==InputMode.Menu) return;
-            if(Input.GetKeyDown(KeyCode.V)) Compare(!Comparing);
+            if(!ExternalSettlement && Input.GetKeyDown(KeyCode.V)) Compare(!Comparing);
             if(Input.GetKeyDown(KeyCode.Escape))
             {
                 if(Comparing) Compare(false);
@@ -405,7 +425,9 @@ namespace RealmOfInk.Combat
             if(f.Locked && (!firstPerson || Playback)) yaw=Quaternion.LookRotation(f.Boss-f.Player).eulerAngles.y;
             if(firstPerson)
             {
-                PlaceCamera(f.Body+Vector3.up*1.72f,Quaternion.Euler(Playback?5:eyePitch,yaw,0));
+                // Keep the drawing plane visible for the opening two strokes, then track the upper body.
+                float demonstration=ExternalSettlement?Mathf.SmoothStep(5,-21,(Steps-30)/31f):5;
+                PlaceCamera(f.Body+Vector3.up*1.72f,Quaternion.Euler(Playback?demonstration:eyePitch,yaw,0));
                 return;
             }
             // Offset the locked camera so the player does not hide the telegraph or the boss.

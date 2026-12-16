@@ -16,13 +16,13 @@ $log = Join-Path $artifacts "Journey-$stamp.log"
 $arguments = @('-journeySmoke','-screen-fullscreen','0','-screen-width','1280','-screen-height','800','-logFile',('"' + $log + '"'))
 if ($Frames) { $arguments += '-journeyFrames' }
 $proc = Start-Process -FilePath $binary -WorkingDirectory $directory -ArgumentList $arguments -WindowStyle Hidden -PassThru
-if (-not $proc.WaitForExit(150000)) {
+if (-not $proc.WaitForExit(190000)) {
     $proc.Kill()
     throw "Player timeout. See $log"
 }
 if ($proc.ExitCode -ne 0) { throw "Player exited $($proc.ExitCode). See $log" }
 $lines = Get-Content -LiteralPath $log -Encoding UTF8
-foreach ($pattern in 'Journey awakening complete','Journey storm pack 5','Journey uplink towers=','Journey exit bridgePeak=','Journey settlement id=kapok-court') {
+foreach ($pattern in 'Journey awakening complete','Journey patrol School','Journey patrol Gate','Journey uplink towers=','Journey exit bridgePeak=','Journey settlement id=kapok-court') {
     if (@($lines | Select-String -SimpleMatch $pattern).Count -ne 2) { throw "Expected two events for $pattern. See $log" }
 }
 if (-not ($lines | Select-String -SimpleMatch 'Journey smoke PASS: defeat, retry, victory, restart, victory')) { throw "Missing final result. See $log" }
@@ -54,7 +54,7 @@ if ($Frames) {
             $count++
         }
     }
-    foreach ($stage in '01-Thunder','02-Dragon','03-Bridge','04-Ink','05-Guardian','06-PhaseTwo','07-Cleared','08-Pack','09-Uplink') {
+    foreach ($stage in '01-Thunder','02-Rise','03-Bridge','04-Hall','05-Pangu','06-PhaseTwo','07-Cleared','08-Peng','09-Fracture','10-Qilin') {
         if (-not ($seen[$stage] -and $seen[$stage+'Eye'])) { throw "Missing paired frames for $stage" }
     }
     Write-Output "Captured $count frames in $framesDir"

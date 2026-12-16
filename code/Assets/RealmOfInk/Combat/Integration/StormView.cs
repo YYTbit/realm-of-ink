@@ -6,11 +6,11 @@ namespace RealmOfInk.Combat.Integration
     sealed class StormView
     {
         readonly Transform root, effects;
-        StarShower arenaDebris;
+        Transform hall;
+        public bool GateOpen { get; set; }
         Vector3 lastBoss;
-        readonly Transform[] bodies=new Transform[5], markers=new Transform[5], bars=new Transform[5];
-        readonly Transform[] wings=new Transform[2];
-        readonly Transform guard,portal;
+        readonly Transform warning,guard;
+        public readonly ShanhaiModels Models;
         readonly FaultTower[] towers=new FaultTower[2];
         readonly StormArc[] arcs=new StormArc[5];
         readonly StarShower shower;
@@ -20,7 +20,7 @@ namespace RealmOfInk.Combat.Integration
         readonly Vector3[] last=new Vector3[StormPack.Count];
         StormPack tracked;
         int cursor;
-        const int Crow=5, Meteor=6, Tower=12, School=28;
+        const int Kun=5, Meteor=6, Tower=12, School=28;
         public int Impacts { get; private set; }
         public bool DrawnHit { get; set; }
         public int LastTarget { get; private set; }=-1;
@@ -31,56 +31,28 @@ namespace RealmOfInk.Combat.Integration
         public int Damage=>towers[0].Broken+towers[1].Broken;
         public int Triangles { get; private set; }
 
-        public StormView(Studio art,Transform parent,StarShower debris,Echoes audio)
+        public StormView(Studio art,Transform parent,Transform night,StarShower debris,Echoes audio)
         {
             root=parent;shower=debris;sound=audio;
             effects=Joint(root,"Wave effects");
             for(int i=0;i<waves.Length;i++) waves[i]=new InkRelief(waveMaterial,effects);
-            for(int i=0;i<2;i++) towers[i]=new FaultTower(art,parent,2*i-1);
+            for(int i=0;i<2;i++) towers[i]=new FaultTower(art,night,2*i-1);
             for(int i=0;i<5;i++)
             {
                 arcs[i]=new StormArc(art,effects,fire);
-                var body=bodies[i]=Joint(root,i==2?"Yinglong":i%2==0?"Wenyao":"Solar echo");
-                if(i==2)
-                {
-                    var spine=Joint(body,"Dragon spine",-1.65f,-3.35f,2.2f);
-                    spine.localScale=Vector3.one*.64f;
-                    art.Model(spine,"Scales",40,Vector3.zero);
-                    var head=art.Model(spine,"Crowned head",41,new Vector3(3,5,-3));
-                    head.localRotation=Quaternion.LookRotation(new Vector3(-3,1.7f,-5));
-                    for(int w=0;w<2;w++)
-                        wings[w]=art.Model(spine,"Wing",42+w,new Vector3(1,4.6f,4.8f));
-                    art.Model(spine,"Claws",44,Vector3.zero);
-                }
-                else
-                {
-                    var model=art.Model(body,"Avatar",i%2==0?45:37,Vector3.zero);
-                    model.localScale=Vector3.one*(i%2==0?1.06f:.44f);
-                    if(i%2==0) model.localRotation=Quaternion.Euler(0,180,0);
-                    else
-                    {
-                        var color=new MaterialPropertyBlock();
-                        color.SetFloat("_NightSurface",6);
-                        model.GetComponent<MeshRenderer>().SetPropertyBlock(color);
-                    }
-                }
-                var at=Joint(body,"Health",0,i==2?1.52f:1.02f,0);
-                art.Part(at,Ink,0,0,0,1.28f,.085f,.06f);
-                bars[i]=art.Part(at,i==2?"FF3164":Gold,0,0,-.045f,1.24f,.056f,.025f);
-                body.gameObject.SetActive(false);
-                markers[i]=art.Circle(root,"FF2156",1,.07f).transform;
-                markers[i].gameObject.SetActive(false);
             }
+            Models=new ShanhaiModels(parent);
+            warning=art.Circle(root,"FF2156",1,.07f).transform;
+            warning.gameObject.SetActive(false);
             guard=art.Circle(root,Teal,1.36f,.08f).transform;
             guard.gameObject.SetActive(false);
-            portal=Joint(root,"Avenue arch",-9,2.5f,0);
             for(int i=2;i<16;i++)
             {
                 float z=3.25f*i;
                 for(int side=-1;side<=1;side+=2)
                 {
                     float lane=side*(i<7?3.08f:4.65f);
-                    var post=Joint(root,"Signal beacon",-z,0,lane);
+                    var post=Joint(night,"Signal beacon",-z,0,lane);
                     art.Part(post,Ink,0,.52f,0,.21f,1.04f,.21f,6);
                     art.Part(post,side<0?Teal:"FF347E",0,.74f,0,.23f,.46f,.23f,6);
                     art.Part(post,Gold,0,1.03f,0,.26f,.045f,.26f,6);
@@ -94,14 +66,6 @@ namespace RealmOfInk.Combat.Integration
                     if(i<7) art.Part(post,side<0?Teal:"FF347E",-1.62f,.019f,0,3.15f,.02f,.026f);
                 }
             }
-            for(int i=0;i<4;i++)
-                art.Circle(portal,i%2==0?Teal:Gold,1.75f+.16f*i,.038f).transform.localRotation=Quaternion.Euler(90,0,0);
-            for(int i=0;i<48;i++)
-            {
-                float a=Mathf.PI*i/24;
-                art.Part(portal,i%2==0?Teal:Gold,2.38f*Mathf.Cos(a),2.38f*Mathf.Sin(a),0,.04f,i%4==0?.52f:.14f,.04f,4,1,a*Mathf.Rad2Deg-90);
-            }
-            portal.gameObject.SetActive(false);
         }
 
         public void Draw(SigilReader reader,Camera view)
@@ -122,7 +86,7 @@ namespace RealmOfInk.Combat.Integration
             tracked=null;
         }
 
-        public void Travel(float dt,SkyRift rift,StormPack pack,Transform crow,Transform[] stars)
+        public void Travel(float dt,SkyRift rift,StormPack pack,Transform kun,Transform[] stars)
         {
             if(pack!=tracked)
             {
@@ -135,26 +99,32 @@ namespace RealmOfInk.Combat.Integration
                 wave.BeginStep(dt);
                 if(pack==null && !rift.Clear)
                 {
-                    wave.Check(Crow,new Bounds(crow.localPosition,new Vector3(2.76f,2.48f,1.1f)));
+                    wave.Check(Kun,new Bounds(kun.localPosition,new Vector3(2.76f,2.48f,1.1f)));
                     for(int k=rift.Broken;k<stars.Length;k++)
                         wave.Check(Meteor+k,new Bounds(stars[k].localPosition,Vector3.one*.73f));
                 }
                 if(pack!=null && !pack.Failed)
                     for(int i=0;i<StormPack.Count;i++)
                         if(pack.Health[i]>0)
-                            wave.Check(i,new Bounds(last[i],i==2?new Vector3(3.3f,3.2f,2.4f):Vector3.one*1.57f),
+                            wave.Check(i,new Bounds(last[i],pack.North?new Vector3(4.86f,5.5f,3.68f):new Vector3(3.3f,3.2f,2.4f)),
                                        pack.Position[i]-last[i]);
-                for(int i=0;i<towers.Length;i++) towers[i].Check(wave,Tower+8*i);
+                if(pack!=null && !pack.North && !pack.Cleared)
+                    for(int side=-1;side<=1;side+=2)
+                        wave.Check(pack.Focus,new Bounds(last[pack.Focus]+new Vector3(side*2.8f,.72f,.5f),
+                            new Vector3(3.4f,2.13f,1.8f)),pack.Position[pack.Focus]-last[pack.Focus]);
+                if(pack==null || (!pack.North && !pack.Cleared))
+                    for(int i=0;i<towers.Length;i++) towers[i].Check(wave,Tower+8*i);
                 wave.Check(School,new Bounds(new Vector3(0,5.31f,21.16f),new Vector3(23.6f,10.62f,6.97f)));
                 for(int side=-1;side<=1;side+=2)
                     wave.Check(School,new Bounds(new Vector3(side*9.38f,5.9f,17.92f),new Vector3(3.9f,11.8f,2.55f)));
+                CheckCampus(wave);
                 wave.FinishStep();
                 int hit=wave.Target;
                 if(hit<0) continue;
                 LastTarget=hit;
                 Impacts++;
                 if(hit>=Tower && hit<School) towers[(hit-Tower)/8].BreakFloor((hit-Tower)%8);
-                if(hit<Crow)
+                if(hit<Kun)
                 {
                     pack.Cast(hit,false,false,wave.Lines,wave.Closed);
                     if(wave.Closed) sound.Play("Veil",.19f);
@@ -170,31 +140,45 @@ namespace RealmOfInk.Combat.Integration
             if(pack!=null) pack.Position.CopyTo(last,0);
         }
 
-        public void EnterArena(Studio art,Transform arena,Vector3 boss)
+        // The campus geometry stays in the same coordinate frame through the final encounter.
+        void CheckCampus(InkRelief wave)
         {
-            ResetWaves();
-            effects.SetParent(arena,false);
-            if(arenaDebris==null) arenaDebris=new StarShower(art,effects);
-            lastBoss=boss;
+            void Wall(Vector3 center,Vector3 size)
+            {
+                wave.Check(School+1,new Bounds(root.InverseTransformPoint(center),new Vector3(size.z,size.y,size.x)));
+            }
+            Wall(new Vector3(0,5,22.5f),new Vector3(20,10,5));
+            if(!GateOpen) Wall(new Vector3(0,2.82f,7),new Vector3(7.15f,5.65f,.85f));
+            Wall(new Vector3(0,5.98f,7),new Vector3(8.63f,.7f,1.8f));
+            for(int side=-1;side<=1;side+=2)
+            {
+                Wall(new Vector3(7.35f*side,2.3f,7),new Vector3(7.55f,4.6f,1.12f));
+                Wall(new Vector3(11.26f*side,2.3f,0),new Vector3(.45f,4.6f,44));
+            }
         }
 
-        public void ArenaStep(Encounter fight,float dt)
+        public void JoinHall(Transform stage,Vector3 boss,bool retry)
         {
-            foreach(var arc in arcs) arc.Tick(dt);
-            arenaDebris.Step(dt);
+            if(retry) ResetWaves();
+            hall=stage;
+            lastBoss=root.InverseTransformPoint(stage.TransformPoint(boss));
+        }
+
+        public void HallStep(Encounter fight,float dt)
+        {
+            var boss=root.InverseTransformPoint(hall.TransformPoint(fight.Boss));
             foreach(var wave in waves)
             {
                 if(!wave.Active) continue;
                 wave.BeginStep(dt);
-                wave.Check(0,new Bounds(lastBoss+Vector3.up*1.35f,new Vector3(2.75f,2.7f,2.6f)),fight.Boss-lastBoss);
+                if(!fight.Finished) wave.Check(0,new Bounds(lastBoss+Vector3.up*2.36f,new Vector3(3.05f,4.72f,2.75f)),boss-lastBoss);
+                CheckCampus(wave);
                 wave.FinishStep();
-                if(wave.Target<0 || fight.Finished) continue;
-                fight.InkImpact(wave.Closed);
-                arcs[hits%5].Fire(wave.Contact,true);
-                arenaDebris.Emit(hits++%6,wave.Contact);
-                sound.Boom(0,true);
+                if(wave.Target<0) continue;
+                if(wave.Target==0) fight.InkImpact(wave.Closed);
+                Detonate(wave.Contact,true);
             }
-            lastBoss=fight.Boss;
+            lastBoss=boss;
         }
 
         public void BreakTower(int index,bool heavy)
@@ -210,7 +194,7 @@ namespace RealmOfInk.Combat.Integration
             flash=heavy?.34f:.16f;
             arcs[hits%5].Fire(point,heavy);
             shower.Emit(hits++%6,point);
-            sound.Boom(point.x*.11f,heavy);
+            sound.Boom((point.x<-12?point.z:point.x)*.11f,heavy);
         }
 
         public void Tick(StormPack pack,Vector3 travel,float transit,float dt,Camera camera)
@@ -223,29 +207,18 @@ namespace RealmOfInk.Combat.Integration
             if(flash>0)
                 camera.transform.position+=camera.transform.right*(.072f*flash*Mathf.Sin(95*flash))+Vector3.up*(.09f*flash*Mathf.Sin(153*flash));
             if(pack==null) return;
-            portal.gameObject.SetActive(pack.Cleared);
-            portal.localRotation=Quaternion.Euler(0,90,transit*94);
-            portal.localScale=Vector3.one*Mathf.Min(1.25f,transit*1.76f);
-            guard.gameObject.SetActive(pack.Guard>0);
+            Models.Patrol(pack,travel);
+            guard.gameObject.SetActive(!pack.Cleared && pack.Guard>0);
             guard.localPosition=travel+Vector3.up*.35f;
-            for(int i=0;i<5;i++)
-            {
-                var b=bodies[i];
-                b.gameObject.SetActive(pack.Health[i]>0);
-                b.localPosition=pack.Position[i];
-                float tilt=Mathf.Sin(pack.Age*3+i);
-                b.localRotation=Quaternion.Euler(tilt*5,tilt*14,tilt*8);
-                b.localScale=Vector3.one*(1+.68f*pack.Hit[i]);
-                bars[i].localScale=new Vector3(1.24f*pack.Health[i]/(i==2?24:i%2==0?6:8),.06f,.025f);
-                var ring=markers[i];
-                ring.gameObject.SetActive(pack.Warning[i]>0);
-                ring.localPosition=pack.Target[i]+Vector3.up*.06f;
-                ring.localScale=Vector3.one*pack.Radius(i)*(.93f+.07f*Mathf.Cos(36*pack.Warning[i]));
-            }
-            for(int w=0;w<2;w++) wings[w].localRotation=Quaternion.Euler(0,0,(2*w-1)*Mathf.Sin(pack.Age*3)*19);
+            int i=pack.Focus;
+            warning.gameObject.SetActive(!pack.Cleared && pack.Warning[i]>0);
+            warning.localPosition=pack.Target[i]+Vector3.up*.06f;
+            warning.localScale=Vector3.one*pack.Radius(i)*(.93f+.07f*Mathf.Cos(36*pack.Warning[i]));
         }
         public void Dispose()
         {
+            Shader.SetGlobalFloat("_CampusDay",0);
+            Models.Dispose();
             foreach(var wave in waves) wave.Dispose();
             if(effects) Object.Destroy(effects.gameObject);
             Object.Destroy(waveMaterial);

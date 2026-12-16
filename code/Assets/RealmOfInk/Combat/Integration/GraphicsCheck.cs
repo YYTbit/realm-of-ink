@@ -31,7 +31,7 @@ namespace RealmOfInk.Combat.Integration
 
         void Update()
         {
-            if(Time.realtimeSinceStartup>90) Application.Quit(1);
+            if(Time.realtimeSinceStartup>240) Application.Quit(1);
         }
 
         readonly WaitForEndOfFrame end=new();
@@ -100,7 +100,7 @@ namespace RealmOfInk.Combat.Integration
                     float angle=k*Mathf.PI/32;
                     loop[k]=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*120;
                 }
-                for(int i=0;i<480;i++)
+                for(int i=0;i<1320;i++)
                 {
                     if(i==7 || i==167 || i==213) journey.DrawForCheck(stroke,spark);
                     if(i>=37 && i<47) orbit.Turn(-1.04f,-.55f);
@@ -174,7 +174,7 @@ namespace RealmOfInk.Combat.Integration
             if(j.InkTriangles!=90 || j.Fragments!=0 || j.Impacts!=0) throw new InvalidOperationException("Premature impact or invalid mesh");
             yield return Frame("Freehand");
             for(int k=0;k<20;k++) { yield return end; peak=Mathf.Max(peak,MixFrame(null)); }
-            if(j.LastTarget!=5 || j.Impacts!=1 || j.Fragments!=0) throw new InvalidOperationException($"Expected crow, hit {j.LastTarget}");
+            if(j.LastTarget!=5 || j.Impacts!=1 || j.Fragments!=0) throw new InvalidOperationException($"Expected Kun, hit {j.LastTarget}");
             FindFirstObjectByType<OrbitCamera>().Turn(-9.3f,0);
             yield return end;
             if(!j.DrawForCheck(bolt,spark)) throw new InvalidOperationException("Second stroke dropped");
