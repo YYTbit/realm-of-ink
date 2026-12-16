@@ -81,7 +81,7 @@ namespace RealmOfInk.Combat.Tests
         {
             var f=new Encounter("campus",Vector3.zero,Vector3.forward*27){OnCampus=true};
             f.Lift(22);
-            if(lightning) for(int i=0;i<5;i++) f.InkImpact(false);
+            if(lightning) for(int i=0;i<8;i++) f.InkImpact(false);
             int last=0,count=0;
             for(int frame=1;frame<=620 && !f.Finished;frame++)
             {
@@ -160,6 +160,45 @@ namespace RealmOfInk.Combat.Tests
         }
 
         [Test]
+        public void DragonScaleAndRecoveryApplyAfterTransformation()
+        {
+            var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
+            f.InkImpact(false);
+            Assert.AreEqual(335,f.Health);
+            for(int i=0;i<7;i++) f.InkImpact(false);
+            Assert.AreEqual(Beast.Transform,f.State);
+            f.InkImpact(false);
+            Assert.AreEqual(180,f.Health);
+            for(int i=0;i<90 && f.State==Beast.Transform;i++) f.Tick(default);
+            f.InkImpact(false);
+            Assert.AreEqual(160,f.Health);
+            for(int i=0;i<100 && f.State!=Beast.Recover;i++) f.Tick(default);
+            Assert.AreEqual(Beast.Recover,f.State);
+            f.InkImpact(false);
+            Assert.AreEqual(130,f.Health);
+        }
+
+        [Test]
+        public void BriefStrokesAndRepeatedWardsAreWeaker()
+        {
+            var bird=new StormPack(CampusSite.Gate);
+            bird.Cast(2,false,false,1,true,.62f);
+            Assert.AreEqual(bird.MaxHealth-6,bird.Health[2]);
+            bird.Step(.33f,Vector3.zero);
+            float guard=bird.Guard;
+            bird.Cast(2,false,false,1,true,.1f);
+            Assert.AreEqual(guard,bird.Guard);
+            Assert.AreEqual(bird.MaxHealth-7,bird.Health[2]);
+            var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
+            f.InkImpact(true);
+            for(int i=0;i<25;i++) f.Tick(default);
+            guard=f.Ward;
+            f.InkImpact(true);
+            Assert.AreEqual(guard,f.Ward);
+            Assert.Greater(f.GuardRecovery,1.9f);
+        }
+
+        [Test]
         public void CampusBoundsAndGroundTravel()
         {
             var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
@@ -180,7 +219,7 @@ namespace RealmOfInk.Combat.Tests
         {
             var f=new Encounter("campus",Vector3.zero,Vector3.forward*11){OnCampus=true};
             f.Lift(13);
-            if(lightning) for(int i=0;i<5;i++) f.InkImpact(false);
+            if(lightning) for(int i=0;i<8;i++) f.InkImpact(false);
             for(int i=0;i<160 && f.State!=Beast.Warn;i++) f.Tick(default);
             Assert.AreEqual(Beast.Warn,f.State);
             Assert.AreEqual(13,f.MarkHeight);

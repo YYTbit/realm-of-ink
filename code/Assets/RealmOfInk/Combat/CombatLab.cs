@@ -270,6 +270,17 @@ namespace RealmOfInk.Combat
             view.orthographic=enabled;
         }
 
+        // The demonstration moves at normal ground speed once the target is locked.
+        Command CampusDemo()
+        {
+            var f=Fight;
+            if(f.State!=Beast.Warn) return default;
+            Vector3 along=f.ChargeAttack.Heading;
+            Vector3 escape=f.Attack.Close?Vector3.Cross(along,Vector3.up):along;
+            if(Vector3.Dot(escape,f.Player)>0) escape=-escape;
+            return new Command { Direction=escape };
+        }
+
         Command Demo()
         {
             var f=Fight;
@@ -306,7 +317,7 @@ namespace RealmOfInk.Combat
 
         void Update()
         {
-            if(Mode==InputMode.Menu) return;
+            if(Mode==InputMode.Menu || ExternalSettlement && (Time.timeScale==0 || Input.GetKeyDown(KeyCode.Escape))) return;
             if(!ExternalSettlement && Input.GetKeyDown(KeyCode.V)) Compare(!Comparing);
             if(Input.GetKeyDown(KeyCode.Escape))
             {
@@ -377,7 +388,7 @@ namespace RealmOfInk.Combat
             accumulator+=Mathf.Min(.12f,Time.deltaTime);
             while(accumulator>=Encounter.Step && !f.Finished)
             {
-                var command=Playback?(ExternalSettlement?default:Demo()):pending;
+                var command=Playback?(ExternalSettlement?CampusDemo():Demo()):pending;
                 CastFromCommand(ref command);
                 f.Tick(command);
                 pending.Surge=pending.Dragon=pending.Light=pending.Dodge=pending.Sword=pending.Shield=false;

@@ -44,7 +44,7 @@ namespace RealmOfInk.Combat
         public float Rooted { get; private set; }
         public bool Second { get; private set; }
         public bool Finished => Health <= 0 || HP <= 0;
-        public float Warning => OnCampus ? (Attack.Close?.54f:Second?.58f:.64f) : Second ? .82f : 1.08f;
+        public float Warning => OnCampus ? (Attack.Close?(Second?.47f:.54f):Second?.54f:.61f) : Second ? .82f : 1.08f;
         public float Radius => Second ? 1.92f : 3.48f;
         public bool Heavy => Action == Move.Heavy;
         public bool Swing => Heavy || Action == Move.Light;
@@ -146,6 +146,7 @@ namespace RealmOfInk.Combat
             Rooted = Mathf.Max(0, Rooted - Step);
             slow = Mathf.Max(0, slow - Step);
             Ward = Mathf.Max(0, Ward - Step);
+            GuardRecovery=Mathf.Max(0,GuardRecovery-Step);
             Ink = Mathf.Min(100, Ink + Step * 6);
             if (Action != Move.Dodge && !Heavy && Action != Move.Charge)
                 Energy = Mathf.Min(100, Energy + Step * 19);
@@ -266,7 +267,8 @@ namespace RealmOfInk.Combat
         public float MarkHeight { get; private set; }
         public Vector3 Mark=>Target+Vector3.up*MarkHeight;
         public readonly Volley Attack=new();
-        public readonly Rush ChargeAttack=new(2.35f);
+        public readonly Rush ChargeAttack=new(1.85f);
+        public float GuardRecovery { get; private set; }
         int phaseAttacks;
         bool Contact()=>Attack.Close?ChargeAttack.Touch(Attack.Shape,Body):Attack.Hits(Body);
         void FlyTo(Vector3 point)
@@ -297,7 +299,7 @@ namespace RealmOfInk.Combat
             if(State==Beast.Warn || State==Beast.Strike || State==Beast.Stagger) return;
             var offset=new Vector3(Mathf.Sin(airTime*.69f)*16,0,15+Mathf.Cos(airTime*.63f)*7);
             var goal=Constrain(Player*.58f+offset,BossRadius);
-            float speed=airTime<1.4f?1.3f:Second?7.8f:6.5f;
+            float speed=airTime<1.4f?1.3f:Second?10.8f:7.7f;
             Boss=Vector3.MoveTowards(Boss,goal,Step*speed);
         }
         public Vector3 Body=>Player+Vector3.up*(Altitude+launch.Height);
@@ -306,11 +308,19 @@ namespace RealmOfInk.Combat
             if(!Finished) Altitude=Mathf.Clamp(Altitude+meters,0,OnCampus?32:7.5f);
         }
 
-        public void InkImpact(bool loop)
+        public void InkImpact(bool loop,float charge=1)
         {
             if(Finished || State==Beast.Transform) return;
-            if(loop) { Ward=Mathf.Max(Ward,1.25f); wardPower=Mathf.Max(1,wardPower); }
-            Hit(36,Second?Element.Fire:Element.Wood,2);
+            if(loop && GuardRecovery<=0)
+            {
+                Ward=Mathf.Max(Ward,1.25f);
+                wardPower=Mathf.Max(1,wardPower);
+                if(OnCampus) GuardRecovery=2.5f;
+            }
+            if(!OnCampus) { Hit(36,Second?Element.Fire:Element.Wood,2); return; }
+            float damage=Mathf.Clamp01(charge/.62f)*(Second?20:25);
+            if(State==Beast.Recover) damage*=1.5f;
+            if(damage>=1) Hit(damage,Element.Wood,2);
         }
 
         void Hit(float amount, Element element, int force)
@@ -355,11 +365,11 @@ namespace RealmOfInk.Combat
                 case Beast.Pursue:
                     if(OnCampus)
                     {
-                        if(Clock<(Attack.Serial==0 && !Second?1f:.04f)) break;
+                        if(Clock<(Attack.Serial==0 && !Second?.74f:.04f)) break;
                         Target=Player;
                         MarkHeight=Altitude;
                         Blocked=false;
-                        bool close=phaseAttacks++%3!=0 && Vector3.Distance(DragonHead,Mark)<29;
+                        bool close=phaseAttacks++%(Second?4:3)!=0 && Vector3.Distance(DragonHead,Mark)<(Second?38:31);
                         Attack.Launch(Second?Pattern.Thunder:Pattern.Breath,DragonHead,Mark,close);
                         ChargeAttack.Begin(Attack,DragonHead,Mark,Vector3.back);
                         Enter(Beast.Warn);
@@ -421,7 +431,7 @@ namespace RealmOfInk.Combat
                     break;
                 case Beast.Recover:
                 case Beast.Stagger:
-                    if (Clock >= (OnCampus?Attack.Delay*.82f:1)) Enter(Beast.Pursue);
+                    if (Clock >= (OnCampus?Attack.Delay*(Second?.69f:.82f):1)) Enter(Beast.Pursue);
                     break;
             }
         }

@@ -128,7 +128,7 @@ namespace RealmOfInk.Combat
             return index;
         }
 
-        public bool Cast(int index,bool pulse,bool shield,int lines=0,bool closed=false)
+        public bool Cast(int index,bool pulse,bool shield,int lines=0,bool closed=false,float charge=1)
         {
             if(Failed || index<0 || index>=Count || Health[index]<=0) return false;
             if(shield && Parry<=0) { Guard=1.25f; Parry=3; }
@@ -137,11 +137,12 @@ namespace RealmOfInk.Combat
             if(storm) Pulse=3.2f;
             Strike=.24f;
             Focus=index;
-            if(closed) Guard=1.25f;
+            if(closed && Parry<=0) { Guard=1.25f; Parry=2.5f; }
+            int brush=Site==CampusSite.Mixed?6:Mathf.RoundToInt(6*Mathf.Clamp01(charge/.62f));
             for(int i=0;i<Count;i++)
             {
                 if(Health[i]<=0) continue;
-                int damage=storm?4:lines>0?i==index?6:lines>1?Mathf.Min(lines,3):0:i==index?2:0;
+                int damage=storm?4:lines>0?i==index?brush:lines>1?Mathf.Min(lines,3):0:i==index?2:0;
                 if(damage==0) continue;
                 Health[i]=Mathf.Max(0,Health[i]-damage);
                 Hit[i]=.26f;

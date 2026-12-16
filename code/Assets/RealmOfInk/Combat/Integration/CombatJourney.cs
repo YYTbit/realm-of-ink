@@ -12,7 +12,7 @@ namespace RealmOfInk.Combat.Integration
 {
     // The player build enters here. Opening MainGame directly keeps the standalone lab.
     [DefaultExecutionOrder(100)]
-    public sealed class CombatJourney : MonoBehaviour
+    public sealed partial class CombatJourney : MonoBehaviour
     {
         public CombatLab battle;
         public GameObject campusPrefab;
@@ -74,7 +74,8 @@ namespace RealmOfInk.Combat.Integration
         int demoIndex;
         void Demonstrate(Vector3 target)
         {
-            nextInk=State==Phase.Battle?.5f:.42f;
+            nextInk=SigilReader.Recovery;
+            if(reader.Readiness<1) return;
             if(!reader.Submit(1,demoIndex++%2==0?stormBolt:loop, new[]{new Vector2(-124,-83),new Vector2(115,104)})) throw new InvalidOperationException("Invalid demonstration stroke");
             sky.Storm.Draw(reader,trial.View,target);
         }
@@ -223,7 +224,6 @@ namespace RealmOfInk.Combat.Integration
             if(id!="courtyard-gate") return;
             sound.Play("Gate");
             opened=true;
-            sky.Storm.GateOpen=true;
             Debug.Log("Journey gate "+id);
         }
 
@@ -323,7 +323,7 @@ namespace RealmOfInk.Combat.Integration
                 else if(pack!=null && transit>.58f && transit<.98f && trial.AwaitingAwakening) frame="09-Fracture";
                 else if(!pack.North && pack.Age<.36f) frame="01-Kapok";
                 else if(!pack.North && pack.Age>1.5f && pack.Age<2.2f) frame="02-Impact";
-                else if(crossing.Built && Peak>.45f && !opened) frame="03-Bridge";
+                else if(crossing.Built && Peak>.45f && trial.CurrentTrial.Position.Y<0) frame="03-Bridge";
                 else if(opened && trial.CurrentTrial.Position.Y>2.3f) frame="04-Hall";
             }
             else if(State==Phase.Battle && battle.Playback && battle.Steps>12 && battle.Fight.State!=Beast.Transform)
@@ -335,6 +335,8 @@ namespace RealmOfInk.Combat.Integration
 
         void Update()
         {
+            if(State!=Phase.Loading && !smoke && Input.GetKeyDown(KeyCode.Escape)) SetPaused(!Paused);
+            if(Paused || resumeFrame==Time.frameCount) return;
             stateTime+=Time.deltaTime;
             sound?.Tick(State==Phase.Courtyard && transit<1);
             if(State==Phase.Battle && (battle.Strikes>strikes || battle.Wounds>wounds))
@@ -388,22 +390,31 @@ namespace RealmOfInk.Combat.Integration
                 StormUpdate(autoCast);
                 if(trial.AwaitingAwakening || run==null) return;
                 trial.PatrolClear=pack.Cleared;
-                if(!Automatic || !trial.PatrolClear) return;
+                if(pack.North && pack.Cleared && crossing.Built && !run.GateOpen) run.ClearPassage();
+                if(!Automatic) return;
+                if(!trial.PatrolClear)
+                {
+                    // Sweep is locked at launch. Stay on the bridge and run across the wing path.
+                    if(pack.North && pack.Warning[pack.Focus]>0 && pack.Attack.Close)
+                    {
+                        float along=pack.Target[pack.Focus].x>-27.8f?1:-1;
+                        float stride=3.4f*Mathf.Min(.06f,Time.deltaTime);
+                        if(Mathf.Abs(run.Position.X)>.01f)
+                            run.Move(new V2(Mathf.Clamp(-run.Position.X,-stride,stride),0));
+                        else run.Move(new V2(0,along*stride));
+                    }
+                    return;
+                }
                 if(trial.Altitude>0) return;
                 if(!crossing.Built && !crossing.BuildDemoBridge())
                 {
                     Fail("bridge creation");
                     return;
                 }
-                // Feed normal movement and interaction requests to 01, never set completion or HP.
-                if(!run.GateOpen && run.Position.Y>=-2.15f && run.NearSeal) trial.Interact();
-                else
-                {
-                    float step=3.4f*Mathf.Min(.06f,Time.deltaTime);
-                    if(Mathf.Abs(run.Position.X)>.01f)
-                        run.Move(new V2(Mathf.Clamp(-run.Position.X,-step,step),0));
-                    else run.Move(new V2(0,step));
-                }
+                float step=3.4f*Mathf.Min(.06f,Time.deltaTime);
+                if(Mathf.Abs(run.Position.X)>.01f)
+                    run.Move(new V2(Mathf.Clamp(-run.Position.X,-step,step),0));
+                else run.Move(new V2(0,step));
                 return;
             }
             if(State==Phase.Battle) sky.Storm.DragonLanding(battle.Fight);
@@ -473,7 +484,7 @@ namespace RealmOfInk.Combat.Integration
         public int LastTarget=>sky.Storm.LastTarget;
         public bool DrawForCheck(params Vector2[][] paths)
         {
-            if(State!=Phase.Battle && (State!=Phase.Courtyard || crossing.Drawing)) return false;
+            if(Paused || State!=Phase.Battle && (State!=Phase.Courtyard || crossing.Drawing)) return false;
             if(!reader.Submit(1,paths)) return false;
             sky.Storm.Draw(reader,State==Phase.Battle?battle.view:trial.View);
             return true;
@@ -552,7 +563,7 @@ namespace RealmOfInk.Combat.Integration
                 Demonstrate(sky.World(pack.Position[pack.Focus]));
         }
 
-        void OnDisable() => eyes?.Hide();
+        void OnDisable() { SetPaused(false); eyes?.Hide(); }
         void OnApplicationFocus(bool focused) { if(!focused) eyes?.Release(); }
 
         Vector3 overlook;
@@ -582,7 +593,7 @@ namespace RealmOfInk.Combat.Integration
 
         void LateUpdate()
         {
-            if(eyes==null) return;
+            if(eyes==null || Paused || resumeFrame==Time.frameCount) return;
             eyes.Pen(reader);
             if(FirstPerson && State==Phase.Battle && !battle.Comparing && battle.Mode==InputMode.Gameplay)
                 eyes.Draw(battle.view,battle.transform.TransformPoint(battle.Fight.Body),sky.Storm.Recoil,battle.Fight,!battle.Playback && !reader.Multi);
@@ -688,12 +699,13 @@ namespace RealmOfInk.Combat.Integration
 
         void OnGUI()
         {
-            if(Event.current.type!=EventType.Repaint || battle.Comparing) return;
+            if(!Paused && (Event.current.type!=EventType.Repaint || battle.Comparing)) return;
             if(style==null)
             {
                 font=RealmOfInk.Shared.ChineseHudFont.Create(26);
                 style=new GUIStyle(GUI.skin.label){font=font,alignment=TextAnchor.MiddleCenter};
             }
+            if(Paused) { PausePanel(); return; }
             if((State==Phase.Courtyard && !crossing.Drawing) || State==Phase.Battle) reader.Paint();
             var matrix=GUI.matrix;
             float s=Mathf.Min(Screen.width/1280f,Screen.height/720f);
@@ -706,21 +718,20 @@ namespace RealmOfInk.Combat.Integration
             }
             else if(State==Phase.Courtyard && trial.CurrentTrial!=null)
             {
-                var run=trial.CurrentTrial;
                 bool pending=!engaged;
                 bool cleared=!pending && pack.Cleared;
-                string title=pack.North?"康乐园   /   大鹏":"计算机学院   /   红棉镇灵兽";
-                string hint=pending?"左键画出任意形状，松开发射":pack.Guard>0?"护体生效":"闭环命中护体，离开红圈躲避冲击";
+                string title=pack.North?"叁    击退大鹏    /    大鹏":"壹    打破赛博封锁    /    红棉镇灵兽";
+                string hint=pending?"计算机学院    挥墨击破红棉镇灵兽":pack.Guard>0?"护体生效":pack.North?"扫翼时前冲或后撤":"击败红棉镇灵兽，打破夜幕";
                 if(cleared)
                 {
-                    title=opened?"怀士堂   /   水墨之战":"康乐园";
-                    hint=trial.AwaitingAwakening?"沿中轴线向北，前往河岸":crossing.Drawing?"左键连接两岸金环":
-                         !crossing.Built?"右键展开画卷，左键连接两岸":opened?"穿过院门前往怀士堂":"过桥靠近石印，右键开门";
+                    title=opened?"肆    水墨之战    /    怀士堂":pack.North?"叁    击退大鹏":"贰    挥墨架桥";
+                    hint=trial.AwaitingAwakening?"沿中轴线向北，前往河岸":crossing.Drawing?"一笔连起两岸金环":
+                         !crossing.Built?"右键展开画卷，连起两岸金环":opened?"穿过北门前往怀士堂":"击退大鹏，穿过北门";
                 }
                 if(!cleared && pack.Warning[pack.Focus]>0 && !pack.Attack.Broken)
                     hint=pack.Attack.Close?(pack.North?"大鹏扫翼    前冲或后撤":"红棉猛扑    侧移躲避"):pack.North?"鹏羽连射    挥墨拦截五道羽刃":"红棉赤潮    后撤或挥墨拦截";
                 if(!cleared && pack.Burst>0 && !pack.Attack.Broken) hint=pack.Blocked?"护体抵挡":pack.Impact>0?$"击飞    气血 −{pack.Damage}":"已避开";
-                if(!pending && pack.Failed) hint="右键从计算机学院重来";
+                if(!pending && pack.Failed) hint="试炼未竟    右键从计算机学院重来";
                 Band(393,18,494,82);
                 Text(22,title,22,gold);
                 Text(56,hint,17,paper);
@@ -734,14 +745,8 @@ namespace RealmOfInk.Combat.Integration
                     style.normal.textColor=paper;
                     GUI.Label(new Rect(34,30,272,30),$"气血    {pack.Life} / 100    {(pack.Guard>0?"护体":"")}",style);
                 }
-                if(!crossing.Drawing)
-                {
-                    Band(363,658,554,43);
-                    Text(663,reader.Multi?reader.Feedback:"WASD 移动    Shift 加速    右键交互    左键绘制",16,paper);
-                    if(!pending && !cleared) Text(620,"左键挥毫    松手爆发",18,gold);
-                    if(!Automatic && !reader.Drawing && !reader.Multi)
-                        GUI.DrawTexture(new Rect(638,358,4,4),Texture2D.whiteTexture);
-                }
+                if(!crossing.Drawing && !Automatic && !reader.Drawing && !reader.Multi)
+                    GUI.DrawTexture(new Rect(638,358,4,4),Texture2D.whiteTexture);
             }
             else if(State==Phase.Cleared && stateTime>2.6f)
             {
@@ -758,6 +763,7 @@ namespace RealmOfInk.Combat.Integration
                 Text(369,$"战斗 {battle.Steps/60f:F1} 秒     命中 {battle.Strikes} 次     受击 {battle.Wounds} 次",18,gold);
                 Text(418,"右键从计算机学院重来",19,paper);
             }
+            JourneyStrip(gold,paper);
             if(sky!=null && sky.Storm.ClashTime>0 && (State==Phase.Battle || State==Phase.Courtyard))
             {
                 Band(514,493,252,43);

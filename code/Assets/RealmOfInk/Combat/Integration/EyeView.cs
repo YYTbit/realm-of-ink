@@ -62,7 +62,6 @@ namespace RealmOfInk.Combat.Integration
             }
             if(Input.GetKeyDown(KeyCode.N)) Bob=!Bob;
             if(Input.GetKeyDown(KeyCode.LeftAlt)||Input.GetKeyDown(KeyCode.RightAlt)) free=!free;
-            if(Input.GetKeyDown(KeyCode.Escape)) free=true;
             if(Input.GetMouseButtonDown(0)) free=false;
             if(!manual || free || !Application.isFocused || Application.isBatchMode) Release();
             else if(!ownsLock || Cursor.lockState!=CursorLockMode.Locked)

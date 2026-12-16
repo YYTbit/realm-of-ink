@@ -13,7 +13,7 @@ namespace RealmOfInk.Space
         public static readonly Vector2 Spawn = new Vector2(0, -6.15f);
         public static readonly Vector2 Seal = new Vector2(0, -1.5f);
         private const float GateHalfThickness = 0.52f;
-        private bool reportedGate;
+        private bool reportedGate, passageClear;
 
         public Vector2 Position { get; private set; } = Spawn;
         public Vector2 TransitionOrigin { get; private set; }
@@ -24,11 +24,20 @@ namespace RealmOfInk.Space
         public CourtyardWorld ActiveWorld { get; private set; }
         public CourtyardWorld From { get; private set; }
         public CourtyardWorld Target { get; private set; }
-        public bool GateOpen { get { return SealActive && ActiveWorld == CourtyardWorld.Ink; } }
+        public bool GateOpen { get { return passageClear || SealActive && ActiveWorld == CourtyardWorld.Ink; } }
         public bool NearSeal { get { return Vector2.DistanceSquared(Position, Seal) <= 2.05f * 2.05f; } }
         public Func<float, float, bool> HasFooting { get; set; }
         public event Action<CourtyardWorld> WorldChanged;
         public event Action GateOpened;
+
+        public void ClearPassage()
+        {
+            if (GateOpen || Complete || Transitioning) return;
+            passageClear = true;
+            if (reportedGate) return;
+            reportedGate = true;
+            GateOpened?.Invoke();
+        }
 
         public bool TryActivate(Vector2 hit)
         {

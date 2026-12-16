@@ -273,11 +273,6 @@ for s in (-1,1):
             band('gold',x,1.21,z,.142,.025,False,12)
 part('Water')
 slab('water',0,.121,-9.5625,52,.05,6.375)
-part('Seal')
-for i in range(5):band(['gold','brass','lamp','gold','lamp'][i],0,.065,-3.75,1.32+i*.10,.043,False,48)
-for j in range(16):
-    a=tau*j/16
-    tube('gold',[(r*cos(a),.06,-3.75+r*sin(a)) for r in (.36,1.28)],.035,6)
 # Two rows of six granite piers. Sign faces point outwards from the passage.
 colors(11,granite='cec2ad',ashlar='b5a891',limestone='e3d9c6')
 colors(0,groove='86796a',cinnabar='ad1821',bronze='414339')
@@ -375,16 +370,6 @@ for f,title,date in [(-1,'國立中山大學','中華民國二十四年二月一
     for u,words in [(2.874,date),(-2.874,'鄒魯敬書')]:
         for k,char in enumerate(words):glyph(char,-u*f,9.12+((len(words)-1)*.5-k)*.114,f,.107)
 bpy.data.fonts.remove(font)
-part('Door')
-# Low openwork barrier at the playable seal, leaving the skyline clear.
-for s in (-1,1):
-    for j in range(12):
-        x=s*(.12+j*.25)
-        slab('bronze',x,.755,7,.041,1.51,.051)
-        tube('brass',[(x,1.48,7),(x,1.61,7)],[.059,.004],6)
-    for y in [.16,1.24,1.43]:slab('bronze',s*1.5,y,7,3,.065,.086)
-    band('brass',.55*s,.72,6.928,.39,.028)
-    band('patina',.55*s,.72,6.921,.32,.029,True,8)
 part('Hall')
 # Paired gables, a recessed two-storey gallery and a tiled transverse roof.
 def block(x,y,z,w,h,arched=False,bars=4):

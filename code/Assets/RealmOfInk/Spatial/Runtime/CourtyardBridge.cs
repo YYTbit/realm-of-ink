@@ -198,6 +198,14 @@ namespace RealmOfInk.Spatial
             return OnDeck(x, z, out var hit) ? Mathf.Max(road, hit.point.y) : road;
         }
 
+        public void InterruptStroke()
+        {
+            if(!Drawing) return;
+            dragging=invalid=false;
+            stroke.Clear();
+            preview.positionCount=0;
+        }
+
         public void Cancel()
         {
             if (!Drawing) return;
