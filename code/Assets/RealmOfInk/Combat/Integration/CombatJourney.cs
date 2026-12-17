@@ -242,7 +242,7 @@ namespace RealmOfInk.Combat.Integration
             reader=new SigilReader();
             pack=new StormPack(CampusSite.School);
             Debug.Log("Journey patrol School");
-            transit=0;
+            transit=0;gateTime=0;
             sky=new SkyRiftView(art,walker.transform,sound,visual as RealmOfInk.NPR.InkWorldVisual);
             landscape=new SketchLandscape(art,courtyard);
             crossing.StrokeAccepted+=landscape.Rebuild;
@@ -525,6 +525,11 @@ namespace RealmOfInk.Combat.Integration
                     }
                     return;
                 }
+                if(recording && pack.North && gateTime<GateHold)
+                {
+                    gateTime+=Time.deltaTime;
+                    return;
+                }
                 if(trial.Altitude>0) return;
                 if(!crossing.Built)
                 {
@@ -617,7 +622,7 @@ namespace RealmOfInk.Combat.Integration
             trial.DemoWalk=Automatic;
             trial.FreeSketch=reader.Multi;
             if(pack!=null && (pack.Cleared || pack.North)) transit+=dt;
-            if(pack!=null && pack.Cleared && !pack.North && !trial.AvenueOpen && transit>1.35f)
+            if(pack!=null && pack.Cleared && !pack.North && !trial.AvenueOpen && transit>(recording?SchoolHold:1.35f))
             {
                 sound.Play("Gate",.55f);
                 trial.OpenAvenue();
@@ -673,6 +678,7 @@ namespace RealmOfInk.Combat.Integration
         Vector2 angles;
         void AfterFlight()
         {
+            if(recording) { HallPanorama(); return; }
             if(stateTime>=1.6f && !smoke)
             {
                 if(Cursor.lockState==CursorLockMode.Locked)
@@ -708,6 +714,8 @@ namespace RealmOfInk.Combat.Integration
             else eyes.Hide();
             if(State!=Phase.Loading && State!=Phase.Courtyard)
             {
+                if(recording && State==Phase.Cleared)
+                    washed=stateTime<10.4f || stateTime>=13.2f;
                 UpdateWash();
                 battle.student.Paint(reader.Drawing,reader.Nib,reader.Throw);
                 sky.Storm.Models.Titan(battle.transform,battle.Fight);
@@ -745,6 +753,8 @@ namespace RealmOfInk.Combat.Integration
                 var direction=sky.World(pack.Position[pack.Focus])-eye.position;
                 if(direction.sqrMagnitude>.01f) eye.rotation=Quaternion.LookRotation(direction);
             }
+            if(recording && pack.North && !pack.Cleared) gateEntry=trial.View.transform.rotation;
+            if(Touring) LookAround();
             if(admireBridge>0)
                 trial.View.transform.rotation=Quaternion.Euler(Mathf.SmoothStep(0,24,admireBridge*2),0,0);
             previous=anchor;
@@ -848,12 +858,19 @@ namespace RealmOfInk.Combat.Integration
                 style=new GUIStyle(GUI.skin.label){font=font,alignment=TextAnchor.MiddleCenter};
             }
             if(AtTitle) { TitlePanel(); return; }
+            if(Touring) return;
             if(Paused) { PausePanel(); return; }
             if((State==Phase.Courtyard && !crossing.Drawing) || State==Phase.Battle) reader.Paint();
             var matrix=GUI.matrix;
             float s=Mathf.Min(Screen.width/1280f,Screen.height/720f);
             GUI.matrix=Matrix4x4.TRS(new Vector3((Screen.width-1280*s)/2,(Screen.height-720*s)/2,0),Quaternion.identity,Vector3.one*s);
             Color gold=new Color(1,.75f,.36f), paper=new Color(1,.95f,.84f);
+            if(recording && State==Phase.Cleared)
+            {
+                FilmCaption(gold,paper);
+                GUI.matrix=matrix;
+                return;
+            }
             if(Practicing)
             {
                 PracticePanel(gold,paper);
