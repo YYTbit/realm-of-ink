@@ -101,13 +101,17 @@
 
 计算机学院楼的外观取材于[东校园历史照片](https://icdh2016.github.io/ICDH2016/pages/content/uploads/media/programme_book_1129.pdf#page=22)，楼体尺度与未来城市布局按游戏空间调整。[国家超级计算广州中心](https://research.sysu.edu.cn/base/cs)与[计算机学院的超算研究](https://cse.sysu.edu.cn/research/team/01)为「山河」工程提供了故事背景。
 
-康乐园的两处交互分别体现了手绘输入对三维几何的控制，以及非真实感渲染对场景外观的重建。河岸的桥面与远山共享同一条输入曲线。怀士堂的建筑、树冠和屋檐则为比较不同着色方法提供了固定的空间参照。
+### 从手绘草图到三维场景
 
-我们在学习[中山大学计算机学院高成英老师](https://cse.sysu.edu.cn/teacher/GaoChengying)的研究时，重点关注了草图如何控制场景布局，以及轮廓、色调与笔触如何共同表现物体的质感。
+高老师在 [SketchyCOCO](https://openaccess.thecvf.com/content_CVPR_2020/papers/Gao_SketchyCOCO_Image_Generation_From_Freehand_Scene_Sketches_CVPR_2020_paper.pdf) 中研究如何从一幅手绘草图生成完整的场景图像。画出哪些物体、把它们画在哪里，都会影响生成的画面。论文提出的 EdgeGAN 负责根据物体轮廓生成相应的图像内容。
 
-**草图驱动的场景生成。** [SketchyCOCO](https://openaccess.thecvf.com/content_CVPR_2020/papers/Gao_SketchyCOCO_Image_Generation_From_Freehand_Scene_Sketches_CVPR_2020_paper.pdf) 研究手绘草图对场景布局和物体形态的控制。游戏将这一思路用于三维几何生成。两岸金环约束桥梁端点，平滑后的笔迹决定桥身弯曲方向，原始轨迹的横向偏移则决定远山的起伏。
+我们借鉴了用草图控制场景布局的思路。在康乐园河岸，玩家画下的同一笔同时改变近景和远景。两岸的金环固定桥头，平滑后的曲线决定桥身走向，原始笔迹的横向偏移则决定远处山脊的起伏。
 
-**轮廓、明暗与笔触。** [PencilArt](https://doi.org/10.1111/cgf.13334) 分别处理彩铅画中的轮廓、色调和纹理。游戏将这三类视觉特征分别交给实时着色器计算。按 **H** 可观察彩铅排线随明暗变化的密度，按 **R** 可在怀士堂同一机位比较原色与彩墨下的檐口轮廓、红棉设色和纸面纹理。
+### 从照片到彩铅画
+
+高老师的另一项工作 [PencilArt](https://onlinelibrary.wiley.com/doi/abs/10.1111/cgf.13334) 研究如何把照片转化为彩铅画。它先提取轮廓，再参照真实彩铅画的明暗分布调整色调、叠加铅笔纹理，最后将轮廓与纹理合成。
+
+我们把轮廓和笔触分开处理，用实时着色器绘制怀士堂。按 **H** 切换到彩铅效果，屋檐和窗框由线条勾勒，背光处叠加交叉排线。按 **R** 可以在同一机位对照原色与彩墨，观察屋檐的墨线和木棉的朱红。
 
 | [原色 · 建筑与树影](demo/art/unity-lit.png) | [彩墨 · 同机位对照](demo/art/unity-ink.png) |
 |---|---|
