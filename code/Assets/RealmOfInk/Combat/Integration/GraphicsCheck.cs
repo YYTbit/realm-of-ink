@@ -140,7 +140,7 @@ namespace RealmOfInk.Combat.Integration
 
         IEnumerator Record(CombatJourney journey)
         {
-            string folder=Path.Combine(Application.persistentDataPath,"Kangleyuan","StormFilm");
+            string folder=Path.Combine(Application.persistentDataPath,"Kangleyuan","CampusFilm");
             Directory.CreateDirectory(folder);
             var rgb=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
             using var file=new BinaryWriter(File.Create(Path.Combine(folder,"mix.f32")));
@@ -148,8 +148,8 @@ namespace RealmOfInk.Combat.Integration
             try
             {
                 journey.StartDemo();
-                int ending=0;
-                for(int i=0;i<4800 && ending<100;i++)
+                int ending=0, frames=0;
+                for(int i=0;i<4800 && ending<CombatJourney.FilmEndingFrames;i++)
                 {
                     if(journey.State==CombatJourney.Phase.Cleared) ending++;
                     if(journey.State==CombatJourney.Phase.Defeat)
@@ -158,9 +158,10 @@ namespace RealmOfInk.Combat.Integration
                     rgb.ReadPixels(new Rect(0,0,rgb.width,rgb.height),0,0,false);
                     File.WriteAllBytes(Path.Combine(folder,$"{i:D4}.jpg"),rgb.EncodeToJPG(93));
                     peak=Mathf.Max(peak,MixFrame(file));
+                    frames++;
                 }
-                if(ending<100) throw new InvalidOperationException("Film timed out");
-                Debug.Log($"Storm ending {journey.State}");
+                if(ending<CombatJourney.FilmEndingFrames) throw new InvalidOperationException("Film timed out");
+                Debug.Log($"Storm ending {journey.State} frames={frames}");
                 Debug.Log($"Storm film samples={AudioSettings.outputSampleRate} peak={peak:F4}");
             }
             finally
