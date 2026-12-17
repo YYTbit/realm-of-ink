@@ -6,6 +6,7 @@ Shader "RealmOfInk/Lingnan"
         _Rock("Stone",2D)="white"{}
         _Bark("Wood",2D)="white"{}
         _Mark("School",2D)="white"{}
+        _SysuEmblem("SYSU Emblem",2D)="white"{}
     }
     SubShader
     {
@@ -26,6 +27,7 @@ Shader "RealmOfInk/Lingnan"
             TEXTURE2D(_Rock); SAMPLER(sampler_Rock);
             TEXTURE2D(_Bark); SAMPLER(sampler_Bark);
             TEXTURE2D(_Mark); SAMPLER(sampler_Mark);
+            TEXTURE2D(_SysuEmblem); SAMPLER(sampler_SysuEmblem);
             float _CampusDay,_Mode,_KangyuanPencil,_CampusWash;
             float4 _StormFlash,_ElementFlare;
             struct V {float4 pos:SV_POSITION; float3 world:TEXCOORD0; float3 normal:TEXCOORD1; float4 c:COLOR; float3 obj:TEXCOORD2;};
@@ -56,6 +58,13 @@ Shader "RealmOfInk/Lingnan"
                     return half4(1.06,.98,.85,1);
                 }
                 int kind=(int)round(i.c.a*255);
+                if(kind==12)
+                {
+                    float2 badgeUV=(i.obj.xy-float2(0,5.91))/.90+.5;
+                    half4 badge=SAMPLE_TEXTURE2D(_SysuEmblem,sampler_SysuEmblem,badgeUV);
+                    half3 enamel=lerp(half3(1,1,1),badge.rgb,badge.a);
+                    return half4(enamel*lerp(half3(.26,.35,.58),half3(.91,.88,.82),_CampusDay),1);
+                }
                 float3 a=SRGBToLinear(i.c.rgb);
                 float3 v=normalize(GetCameraPositionWS()-p);
                 float3 face=normalize(cross(ddy(p),ddx(p)));

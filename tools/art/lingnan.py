@@ -489,11 +489,19 @@ for side in [-1,1]:
 block(0,3.74,53.21,2.13,3.32,True,6)
 arch('ashlar',0,5.42,52.962,1.401,.117)
 for x in (-.139,.139):slab('brass',x,3.19,52.91,.046,.59,.081)
-oval('limestone',0,5.91,52.86,.457,.457,.087)
-band('jade',0,5.91,52.763,.411,.046)
-for i in range(12):
-    a=tau*i/12
-    oval('jade',.283*cos(a),5.91+.283*sin(a),52.75,.021,.028,.013,6)
+# SYSU emblem above the recessed entry. Keep the stone surround separate.
+colors(12,university='ffffff')
+emblem=palette['university'][0]
+emblem.use_nodes=True
+tree=emblem.node_tree
+tex=tree.nodes.new('ShaderNodeTexImage')
+tex.image=bpy.data.images.load(str(root/'code/Assets/RealmOfInk/Combat/Resources/SysuEmblem.png'))
+tex.image.pack()
+tree.links.new(tex.outputs['Color'],tree.nodes.get('Principled BSDF').inputs['Base Color'])
+oval('limestone',0,5.91,52.86,.491,.491,.087)
+band('ashlar',0,5.91,52.785,.467,.028)
+disk=[(.45*cos(tau*i/64),5.91+.45*sin(tau*i/64),52.74) for i in range(64)]
+geom('university',[(0,5.91,52.74)]+disk,[(0,i+1,(i+1)%64+1) for i in range(64)],False)
 for j in range(12):
     slab('stone',0,.09+j*.168,47.47+j*.472,3.63,.187,.69,.017)
     for s in (-1,1):
@@ -846,6 +854,13 @@ for name,batches in groups.items():
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
+    if name=='Hall':
+        uv=mesh.uv_layers.new(name='Emblem')
+        for face in mesh.polygons:
+            if mats[face.material_index]!=emblem: continue
+            for k in face.loop_indices:
+                x,z,y=mesh.vertices[mesh.loops[k].vertex_index].co
+                uv.data[k].uv=(x/.90+.5,(y-5.91)/.90+.5)
     mesh.calc_loop_triangles()
     obj=bpy.data.objects.new(name,mesh)
     folder.objects.link(obj)

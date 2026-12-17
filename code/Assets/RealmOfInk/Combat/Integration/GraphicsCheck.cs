@@ -94,6 +94,8 @@ namespace RealmOfInk.Combat.Integration
                 Capture("Inscription",new(0,9.12f,-3),new(0,9.12f,7),28,2);
                 Capture("NorthGateBack",new(0,2,30),new(0,5.48f,7),50,2);
                 Capture("Huaishi",new(0,3,17),new(0,9.25f,50),38,2);
+                Capture("HuaishiPortal",new(0,4.45f,44),new(0,5.58f,52.8f),39,1);
+                Capture("HuaishiEmblem",new(0,5.91f,49),new(0,5.91f,52.74f),24,1);
             }
             finally
             {

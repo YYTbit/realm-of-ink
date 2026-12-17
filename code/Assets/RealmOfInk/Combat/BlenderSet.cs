@@ -42,6 +42,7 @@ namespace RealmOfInk.Combat
             finish.SetTexture("_Rock",Resources.Load<Texture2D>("Monsoon/stone_tiles_03_Diffuse"));
             finish.SetTexture("_Bark",Resources.Load<Texture2D>("Monsoon/bark_brown_02_Diffuse"));
             finish.SetTexture("_Mark",Resources.Load<Texture2D>("SchoolMark"));
+            finish.SetTexture("_SysuEmblem",Resources.Load<Texture2D>("SysuEmblem"));
         }
 
         public Mesh MeshFor(string id)=>parts[id];
