@@ -2,7 +2,7 @@
 
 | 资源 | 来源与许可 | 用途 |
 |---|---|---|
-| [封面原画](../code/Assets/RealmOfInk/Combat/Resources/RealmTitle.png) | 项目使用 OpenAI 图像工具绘制，建筑立面参照[怀士堂正面照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/1_10.png) | Windows 与浏览器的标题菜单共用原画。参考照片未随游戏分发。 |
+| [封面原画](../code/Assets/RealmOfInk/Combat/Resources/RealmTitle.png) | 项目组绘制，建筑立面参照[怀士堂正面照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/1_10.png) | Windows 与浏览器的标题菜单共用原画。参考照片未随游戏分发。 |
 | 红棉镇灵兽、大鹏、苍龙 | 原创 [Blender 脚本](../tools/art/shanhai.py) | 用 Blender 4.5.18 LTS 执行 `blender -b --factory-startup --python tools/art/shanhai.py`，生成 `artifacts/foundry/Shanhai.blend` 与 Unity 读取的 `Shanhai.bytes`。包含关节支点、位置、法线、颜色和三角形索引。 |
 | 北门题字 | [霞鹜文楷繁体 Regular](https://github.com/google/fonts/tree/590eaaa6aa9447b4b7165d7768511a3ace35af5a/ofl/lxgwwenkaitc) · [SIL OFL 1.1](https://github.com/google/fonts/blob/590eaaa6aa9447b4b7165d7768511a3ace35af5a/ofl/lxgwwenkaitc/OFL.txt) | [题字内容](https://www.sysu.edu.cn/news/info/2171/551461.htm)按门额、纪年和落款转为模型表面网格。[导出步骤](art/VISUAL_UPGRADE.md)包含字体版本与路径。 |
 | 校园、学生、右手毛笔与法术 | 原创 [Blender 脚本](../tools/art/lingnan.py) | 执行 `blender -b --factory-startup --python tools/art/lingnan.py` 生成 Lingnan.blend、Scholar.blend 和游戏数据 Lingnan.bytes。建筑比例和布局服务于关卡。外形参考[怀士堂](https://wgb.sysu.edu.cn/article/194)、[学院主页](https://cse.sysu.edu.cn/)与[校园资料](https://cse.sysu.edu.cn/node/1343)。参考照片未打包。 |
