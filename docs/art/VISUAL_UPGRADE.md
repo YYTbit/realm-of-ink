@@ -8,7 +8,7 @@
 |---|---|---|
 | 计算机学院 | [学院网站照片](https://cse.sysu.edu.cn/sites/default/files/20170906100021540.jpg)中的白色塔楼、红砖楼翼、转角玻璃窗与柱廊。入口标识和机柜与雨夜场景一起设计。 | [夜景](../../demo/art/college-night.jpg) · [日景](../../demo/art/college-day.jpg) |
 | 南校园北门 | 两排石柱组成五个开间。依据[校方重刻记录](https://www.sysu.edu.cn/news/info/2171/551461.htm)排列正背面题字、纪年与落款。门额大字从右往左读。击退大鹏后，沿桥穿过中央门洞。 | [正面](../../demo/art/north-gate.jpg) · [背面](../../demo/art/north-gate-back.jpg) |
-| 怀士堂 | 参照[校方正面照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/1_10.png)与[节点照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/2_16.jpg)，重建双山墙、绿瓦、凹廊、拱券、菱形石饰和绿釉竖带。 | [正面](../../demo/art/huaishi.jpg) |
+| 怀士堂 | 参照[校方正面照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/1_10.png)与[节点照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/2_16.jpg)，重建双山墙、绿瓦、凹廊、拱券、菱形石饰和绿釉竖带。中央拱券内的中山大学校徽采用独立圆盘，贴图坐标由模型局部横纵坐标归一化得到。 | [正面](../../demo/art/huaishi-front.png) · [校徽](../../demo/art/huaishi-emblem.png) |
 
 五个建筑机位由 `tools/smoke_graphics.ps1` 调用同一 Windows 程序生成。取景时暂时隐藏神兽，按机位切换昼夜，随后恢复战斗相机。游玩画面见[第一人称入口](../../demo/art/unity-court.jpg)与[怀士堂战斗](../../demo/art/unity-lit.png)。
 

@@ -22,11 +22,11 @@
 
 ![东校园雨夜，Unity Windows 第一人称实机画面](demo/art/unity-court.jpg)
 
-| [计算机学院](demo/art/college-night.jpg) | [南校园北门](demo/art/north-gate.jpg) | [怀士堂](demo/art/huaishi.jpg) |
+| [计算机学院](demo/art/college-night.jpg) | [南校园北门](demo/art/north-gate.jpg) | [怀士堂](demo/art/huaishi-front.png) |
 |---|---|---|
-| ![学院楼夜景](demo/art/college-night.jpg) | ![國立中山大學](demo/art/north-gate.jpg) | ![怀士堂正面](demo/art/huaishi.jpg) |
+| ![学院楼夜景](demo/art/college-night.jpg) | ![國立中山大學](demo/art/north-gate.jpg) | ![怀士堂正面](demo/art/huaishi-front.png) |
 
-[Unity 建筑取景与建模依据](docs/art/VISUAL_UPGRADE.md) · [学院日景](demo/art/college-day.jpg) · [北门背面](demo/art/north-gate-back.jpg)
+[Unity 建筑取景与建模依据](docs/art/VISUAL_UPGRADE.md) · [学院日景](demo/art/college-day.jpg) · [北门背面](demo/art/north-gate-back.jpg) · [怀士堂校徽](demo/art/huaishi-emblem.png)
 
 ## 基本玩法
 
@@ -209,7 +209,7 @@ Windows 版基于 **Unity 6、URP 17、C# 与 HLSL**。Blender 负责建筑、�
 
 [URP Render Graph](code/Assets/RealmOfInk/NPR/Rendering/InkRenderPass.cs) 通过两次绘制完成合成。第一遍以只读方式复用场景深度，将参与水墨效果的物体绘制到独立的 RGBA 纹理，保留原有遮挡关系。第二遍同时读取原色与水墨层，将合成结果写入新的颜色目标。实验场景中，[扩散前沿](code/Assets/RealmOfInk/NPR/Shaders/InkTransition.hlsl)由过渡进度、到起点的距离和边缘宽度决定。主线在此基础上增加了纸纤维、积墨和朱红设色。
 
-[原色](demo/art/unity-lit.png)与[彩墨](demo/art/unity-ink.png)采用相同机位。按前述加权亮度计算，1280 × 800 画面的平均亮度从 **126.33** 升至 **160.85**，标准差从 **57.10** 降至 **45.33**，亮度达到 210 的像素由 80,732 个增至 203,231 个。高亮像素增加与纸面留白相对应，标准差下降表明整体亮度分布更集中。屋檐、窗框与树冠的局部轮廓可通过同机位图像对照检查。两组图像统计均可用 [measure_rendering.py](tools/measure_rendering.py) 复算。
+[原色](demo/art/unity-lit.png)与[彩墨](demo/art/unity-ink.png)采用相同机位。按前述加权亮度计算，1280 × 800 画面的平均亮度从 **129.40** 升至 **162.25**，标准差从 **59.15** 降至 **46.52**，亮度达到 210 的像素由 89,836 个增至 241,889 个。高亮像素增加与纸面留白相对应，标准差下降表明整体亮度分布更集中。屋檐、窗框与树冠的局部轮廓可通过同机位图像对照检查。两组图像统计均可用 [measure_rendering.py](tools/measure_rendering.py) 复算。
 
 ### 05　阴影深度偏移与边缘过滤
 
