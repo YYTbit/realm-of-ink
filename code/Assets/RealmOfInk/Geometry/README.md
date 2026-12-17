@@ -6,7 +6,7 @@
 
 使用 Unity 6000.0.65f1 打开 code，按 docs/ENVIRONMENT.md 初始化 URP。打开 Assets/RealmOfInk/Scenes/GeometryLab.unity，点击 Play 后聚焦 Game 窗口。
 
-- 默认或按 2 查看[南校园庭院](../../../../demo/geometry/garden.png)。Courtyard.prefab 包含教学楼、院门、道路、树木和机关占位物。
+- 按 6 查看[怀士堂](../../../../demo/art/huaishi-front.png)，用 W、V、N 切换线框、顶点与法线。
 - 按 1 查看[图元和曲线](../../../../demo/geometry/primitives.png)。选中 Cube，在 GeometryLabDemo 中调整 P1、P2 观察三次 Bézier 曲线，分别切换 Translate、Rotate、Scale 观察变换。
 - GeometryLabSwitcher 通过场景路径和根对象名称绑定视图。保留 Main Camera、CourtyardCamera、Courtyard 和挂载 GeometryLabDemo 的 Cube。
 
@@ -98,28 +98,7 @@ if (TrySpawn(kind, worldPoints, out var entity) && !BindDrawing(entity))
 
 [建模说明](../../../../docs/GEOMETRY_MODELING.md)包括怀士堂组合建模、桥梁扫掠、山河笔导出和 Unity 导入检查。[来源台账](../../../../docs/ASSET_LICENSES.md#geometry-02)区分项目生成资源、参考资料、内建图元与系统字体。
 
-### 4.6 演示与交付
 
-[视频、13 张实验截图、数据与逐步复现](../../../../demo/geometry/README.md)。视频采用实验窗口截图与既有项目画面剪辑。
+### 校园实机与模型查看
 
-### 5.1–5.4 怀士堂精细版预览
-
-打开 GeometryLab，Play 后聚焦 Game，按 2 看庭院，H 切换主楼近景。再次按 H 返回。5.5 起只显示精细版。仅在此场景中由 GeometryLabSwitcher 为 Courtyard/HuaishiHall 添加 HallPreview，切换 MeshFilter 和材质，不保存到预制体，不替换碰撞。原版重建菜单不会生成精细版。
-
-[正面](../../../../demo/geometry/huaishi-front.png) · [斜视](../../../../demo/geometry/huaishi-angle.png) · [门廊](../../../../demo/geometry/huaishi-detail.png) · [建模说明](../../../../docs/GEOMETRY_MODELING.md#hall-detail)
-
-### 5.5 岭南庭院
-
-[全景](../../../../demo/geometry/garden.png) · [中轴](../../../../demo/geometry/avenue.png) · [墙边](../../../../demo/geometry/gardenSide.png) · [主楼](../../../../demo/geometry/hallgarden.png)
-
-GeometryLab 进入 Play 后按 2，再按 H 看怀士堂。中轴机位可在 Play 的全景状态选中 CourtyardCamera，临时设置 Position (0, 1.3, -7.6)、Rotation (0, 0, 0)、Field of View 58、Near 0.05。停止 Play 还原。
-
-CampusLandscape 以种子 5502 生成分叉榕树、棕榈、花床、草坪、铺地、花窗与灯饰。合并为 Courtyard 下的「岭南庭院」，按颜色分 14 个子网格，不新增碰撞。仅隐藏原 BanyanCanopy 渲染器，不改写预制体。
-
-### 5.6 MainGame 主楼与南庭花木
-
-打开 Assets/RealmOfInk/Scenes/MainGame.unity，Play 后点击 Game。HallPreview 在 MainGame 加载时安装精细版主楼，CampusLandscape 只创建院门格窗和檐饰、两株棕榈及楼前灌木。层级中可见 Courtyard/南庭花木。没有铺设连续石路、草坪，保留原榕树、碰撞和河道。GeometryLab 仍使用完整景观。无需执行 Art 菜单或手动挂脚本。
-
-先按 W 检查无桥拦截，按 B 从一侧金环拖到对侧金环，松开后沿桥过河。靠近金印按 E，按 R 切换水墨并开门。进门后靠近主楼，右键拖动和滚轮调整镜头。正式角色与战斗从 Combat/CombatJourney.unity 单独启动，F8 自动演示。
-
-[绘桥](../../../../demo/geometry/main-pads.png) · [成桥](../../../../demo/geometry/main-cross.png) · [固定机位现实](../../../../demo/geometry/main-real.png) · [固定机位画境](../../../../demo/geometry/main-ink.png)
+[建筑与校徽](../../../../demo/art/README.md) · [曲线、拓扑与 UV](../../../../demo/geometry/README.md)

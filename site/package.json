@@ -1,19 +1,15 @@
 {
-  "name": "realm-of-ink-web-preview",
+  "name": "realm-of-ink-assets",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test space.test.mjs courtyard-flow.test.mjs shadow-map.test.mjs adventure-flow.test.mjs combat-adapter.test.mjs art.test.mjs awakening.test.mjs",
-    "export:art": "node art/export-models.mjs",
-    "build": "vite build",
-    "dev": "vite"
+    "export:art": "node art/export-models.mjs"
   },
   "dependencies": {
     "three": "0.187.0"
   },
   "devDependencies": {
-    "meshoptimizer": "1.3.0",
-    "vite": "8.4.2"
+    "meshoptimizer": "1.3.0"
   }
 }

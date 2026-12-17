@@ -8,3 +8,6 @@
 - Keep custom Phong and Shadow implementations owned by 03 and 05. Engine lighting placeholders do not satisfy these course requirements.
 - Keep credentials and private material outside the repository. Record resource licenses.
 - Preserve existing history and edited scenes. Publish playable builds after actual validation.
+
+- Keep main focused on the current Unity campus journey and course experiments. Keep retired prototypes in the archive branch.
+- Use current full-color game captures for gameplay. Label offline model views and diagnostic plots with their actual measurement conditions.

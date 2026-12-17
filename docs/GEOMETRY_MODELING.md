@@ -5,8 +5,8 @@
 | 要展示的技术 | 在 GeometryLab 中操作 | 已有项目画面 |
 |---|---|---|
 | 图元、曲线、变换 | Play 后点 Game，按 1，选 Cube 调整 P1、P2 | [图元与曲线](../demo/geometry/primitives.png) |
-| 组合建模 | 按 2，按 H 切换庭院与主楼 | [全景](../demo/geometry/campus.png) · [怀士堂](../demo/geometry/huaishi.png) |
-| 扫掠建模 | 按 3，左拖绘桥，T 切换木纹，R 复位 | [直桥](../demo/geometry/timber.png) · [弯桥](../demo/geometry/timber-curve.png) |
+| 组合建模 | 按 6 查看怀士堂立面，W、V、N 查看网格 | [立面](../demo/art/huaishi-front.png) · [校徽](../demo/art/huaishi-emblem.png) |
+| 扫掠建模 | 按 3 查看桥面，再回主线画桥 | [落笔](../demo/art/bridge-stroke.jpg) · [行走](../demo/art/bridge-crossing.png) |
 | OBJ 导入与网格查看 | 按 4 看全笔，按 5 看笔箍，W、V、N 切换叠加层 | [实体](../demo/geometry/brush.png) · [线框](../demo/geometry/wire.png) · [法线](../demo/geometry/normals.png) |
 
 场景位于 [GeometryLab.unity](../code/Assets/RealmOfInk/Scenes/GeometryLab.unity)。编辑模式下另可点击 Realm of Ink → Geometry → Sampling Lab 运行[三个定量实验](../code/Assets/RealmOfInk/Geometry/README.md)。实验窗口用固定样本，场景中的鼠标笔迹不会改变实验数据。
@@ -15,24 +15,9 @@
 
 [GeometryLabDemo](../code/Assets/RealmOfInk/Geometry/GeometryLabDemo.cs) 用 LineRenderer 连接直线端点和三次贝塞尔采样点。曲线位置为 B(t) = (1−t)³P₀ + 3(1−t)²tP₁ + 3(1−t)t²P₂ + t³P₃。曲线以世界坐标绘制，Cube 则基于初始位置、朝向和尺寸更新平移、旋转、缩放。可分别关闭三个开关，观察局部变换与固定世界坐标的区别。
 
-![怀士堂项目存档画面](../demo/geometry/huaishi.png)
+![怀士堂正门](../demo/art/huaishi-front.png)
 
-[CampusBuilder](../tools/art/CampusBuilder.cs) 以 1 单位约 1 米设计。双山墙、中央柱廊和两侧低翼用于保留建筑轮廓，尺寸按庭院通行与镜头调整，不能据此推算实楼尺寸。
-
-1. 从 Courtyard 预制体的 MainRoad 和 Tree_01/Crown 取得方块与球体网格。用 TRS 矩阵把局部顶点依次缩放、旋转、平移到模型空间，以方块组成墙体、梁柱、屋面，以球体组成树冠。树冠布局使用随机种子 28。
-2. 按材质分组，先合并同材质的实例，再保留各组为独立子网格。这样仍能分别给砖、瓦、石材和木构赋色。法线和 UV 来自图元，合并后保留这些通道。这里没有为整个建筑重新展开独占 UV 图集。
-3. 将主楼、庭院装饰和树木分别写入 Mesh 资产，由 [Courtyard.prefab](../code/Assets/RealmOfInk/Geometry/Prefabs/Courtyard.prefab) 引用。
-
-| 已保存的网格 | 子网格 | 顶点 | 三角形 |
-|---|---:|---:|---:|
-| [HuaishiHall](../code/Assets/RealmOfInk/Geometry/Prefabs/HuaishiHall.asset) | 11 | 19,336 | 13,752 |
-| [GardenStonework](../code/Assets/RealmOfInk/Geometry/Prefabs/GardenStonework.asset) | 5 | 5,616 | 2,808 |
-| [BanyanCanopy](../code/Assets/RealmOfInk/Geometry/Prefabs/BanyanCanopy.asset) | 3 | 12,936 | 18,720 |
-| 三项合计 | 19 | 37,888 | 35,280 |
-
-统计读取各资产的 m_VertexCount，并将三角形子网格的 indexCount 求和后除以 3。合计仅覆盖这三份资产，不代表整场景渲染量。
-
-**重建会写回资源。** 常规演示直接使用已有预制体。需要复现生成过程时，在工程副本中把 CampusBuilder.cs 放入 Assets/Editor，退出 Play 后执行 Realm of Ink → Geometry → Rebuild Campus Details。检查 Console 的 CampusBake 输出并核对上述三项。脚本依赖现有预制体层级，保存时会改写预制体、网格和材质。
+主线中的怀士堂由 [Blender 脚本](../tools/art/lingnan.py)导出。双山墙、中央门廊与校徽在同一建筑局部坐标系下建模。正门的校徽与石框使用独立几何，圆盘顶点的局部位置映射到校徽纹理。材质与观察机位见[校园地标](art/VISUAL_UPGRADE.md)。
 
 ## 2　从笔迹到三维桥梁
 
@@ -84,17 +69,3 @@ done
 以上导入结果引用已有 Play 记录。本次重新核查了磁盘文件、导入配置和生成脚本，未重新导入模型或重建庭院。
 
 <a id="hall-detail"></a>
-## 4　怀士堂精细版预览（5.1–5.4）
-
-[原版存档](../demo/geometry/huaishi.png) · [新版正面](../demo/geometry/huaishi-front.png) · [屋顶与侧窗](../demo/geometry/huaishi-angle.png) · [门廊细节](../demo/geometry/huaishi-detail.png)
-
-依据组员提供的正面、斜视和构件照片估算外观，采用原庭院的局部坐标与入口位置。保留双山墙、中央退廊和低翼关系。侧窗排列、背面和装饰比例为简化推定，未进行实地测绘。室内及周边植被不在本轮范围内。
-
-| 阶段 | 实现 |
-|---|---|
-| 5.1 主体 | 顺时针凸剖面沿 Z 挤出，三角山墙直接连接屋坡，部分窗台与柱础增加前缘倒角 |
-| 5.2 材质 | 按主法线轴投影 UV，固定种子生成四张 256² 纹理，分别表现错缝砖、石块、木纹及绿釉花砖 |
-| 5.3 屋面 | 半圆截面分六段，沿坡面扫掠为筒瓦，檐口加瓦当及封边，塔楼顶部加分段脊饰 |
-| 5.4 门窗 | 前墙分块留出窗位，玻璃后退，砖券按极角分段，增加分格窗、侧窗、门扇、拉手、柱头及斜扶壁 |
-
-[基础几何](../code/Assets/RealmOfInk/Geometry/HallGeometry.cs)与[立面布局](../code/Assets/RealmOfInk/Geometry/HallFacade.cs)在进入实验场景时生成一份网格。[预览组件](../code/Assets/RealmOfInk/Geometry/HallPreview.cs)保存旧网格及材质引用，仅在销毁时恢复原引用，5.5 已移除新旧版本切换。面间拆点保留硬边，端盖使用独立三角形，顶点数高于共享顶点方案。原版 19,336 顶点、13,752 三角形，新版 59,640 顶点、25,992 三角形，均为 11 个子网格。后续集成前应核对顶点开销、场景光照和水墨效果。

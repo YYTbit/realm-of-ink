@@ -58,16 +58,3 @@ map.UnregisterCaster(spawnedRenderer);                   // 回收时注销
 4. Test Runner 运行 `RealmOfInk.Shadow.EditMode` 和 `RealmOfInk.Shadow.PlayMode`。GPU 测试需要图形设备。新增的 `F4LabUsesOneLightAndPreservesCubePlacement` 检查方向同步、方块位移、深度图参数、03 地面材质的像素明暗以及退出重进后的状态。测试直接加载场景，F4、F8 和 F1 按键需要另行实测。
 
 生成器保留已有场景。批处理入口为 `RealmOfInk.Shadow.Editor.ShadowLabBuilder.CreateMissing` 和 `CreateJoint`。本轮运行时 C# 已用 6000.0.65 参考程序集独立编译。编辑器和测试脚本通过语法检查，新增联动仍需 Unity Editor 和重新构建的 Windows 程序实测。
-
-## 网页原型与验证
-
-在 `site/` 安装锁定依赖后运行 `npm run dev -- --host 127.0.0.1`，进入 `/shadow-lab.html`，或由主菜单进入“光影实验室”。Three.js 只负责光栅化；实验室关闭内置阴影，自主写入 RGB 编码深度、显示灰度图并比较接收点深度。
-
-在 site 下运行 `npm test` 和 `npm run build`，安装 Python Playwright 1.51.0 后从仓库根目录执行下列命令。硬件测量要求浏览器支持 GPU 计时，每轮 12 组参数各有 24 个有效计时样本。只做软件回归时去掉 `--hardware --benchmark --rounds 3`。
-
-```powershell
-python tools/test_shadow_depth.py --browser '<Chrome executable>'
-python tools/smoke_shadow_site.py --dist site/dist --browser '<Chrome executable>' --hardware --benchmark --rounds 3 --output artifacts/shadow
-```
-
-[实际网页原型截图](../../../../demo/shadow/shadow-lab.png)。所有演示几何由代码生成，无新增第三方模型或纹理；Three.js 沿用仓库 MIT 许可。

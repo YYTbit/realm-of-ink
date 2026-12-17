@@ -1,14 +1,10 @@
-# 红棉试炼 · 06 计算机动画、物理模拟与动作战斗
+# 神兽动作与战斗交互
 
-[独立场景](CombatLab.unity) · [实机录像](../../../../demo/combat/CombatLab.mp4) · [实验记录](../../../../demo/combat/README.md) · [答辩章节](../../../../demo/combat/Combat06-Defense.pptx)
+[校园实机录像](../../../../demo/CampusJourney.mp4) · [实验记录](../../../../demo/combat/README.md) · [Windows 操作](../../../../release/README.md)
 
-![红棉试炼实机画面](../../../../demo/combat/court.jpg)
+![红棉兽与学院雨庭](../../../../demo/art/campus-kapok.jpg)
 
-## 先运行集成版
-
-启动 [CombatJourney.unity](CombatJourney.unity)，F8 自动演示三场战斗。手动游玩时左键绘制，右键交互，详见 [Windows 操作](../../../../release/README.md)。按 F9 进入下述独立实验。
-
-早期版本的 [集成验证与操作说明](../../../../demo/combat/integration/README.md) · [战斗到结算实录](../../../../demo/combat/integration/CombatJourney.mp4) · [离线演示页](../../../../demo/combat/integration/index.html)
+在 [CombatJourney](CombatJourney.unity) 进入校园主线，在封面选择开始游戏或自动演示。按 F9 进入关节动画与碰撞实验。
 
 ## 单独运行 CombatLab
 
