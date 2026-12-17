@@ -18,6 +18,8 @@ namespace RealmOfInk.Combat
         public string DisplayName => "红棉试炼";
         public void SetVisible(bool visible) => debug=visible;
         public bool Playback { get; private set; }
+        // Optional replay input in the same mouse-axis units as manual first-person play.
+        public Func<Vector2,Vector2> PlaybackMouse { get; set; }
         public bool Comparing { get; private set; }
         public InputMode Mode { get; set; }
         public int Steps { get; private set; }
@@ -133,7 +135,7 @@ namespace RealmOfInk.Combat
             Fight.BossDefeated+=Victory;
             Fight.Damaged+=Damage;
             Steps=0;
-            eyePitch=ExternalSettlement?-14:entryPitch;
+            eyePitch=ExternalSettlement && !(playback && PlaybackMouse!=null)?-14:entryPitch;
             yaw=entryYaw;
             damageTime=endTime=accumulator=0;
             pitch=19;
@@ -369,9 +371,7 @@ namespace RealmOfInk.Combat
                     bool turning=firstPerson ? Cursor.lockState==CursorLockMode.Locked : !f.Locked && Input.GetMouseButton(ExternalSettlement?2:1);
                     if(turning && !(ExternalSettlement && (MultiSketch || Input.GetMouseButton(0) || Input.GetMouseButtonUp(0))))
                     {
-                        yaw+=Input.GetAxisRaw("Mouse X")*3;
-                        if(firstPerson) eyePitch=Mathf.Clamp(eyePitch-Input.GetAxisRaw("Mouse Y")*2,-78,78);
-                        else pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*2,10,53);
+                        Turn(new Vector2(Input.GetAxisRaw("Mouse X"),Input.GetAxisRaw("Mouse Y")));
                     }
                     pending.Direction=Quaternion.Euler(0,yaw,0)*new Vector3(
                         Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical"));
@@ -435,8 +435,21 @@ namespace RealmOfInk.Combat
             Effects(Fight);
         }
 
+        void Turn(Vector2 mouse)
+        {
+            yaw+=mouse.x*3;
+            if(firstPerson) eyePitch=Mathf.Clamp(eyePitch-mouse.y*2,-78,78);
+            else pitch=Mathf.Clamp(pitch-mouse.y*2,10,53);
+        }
+
         void Follow(Encounter f)
         {
+            if(firstPerson && ExternalSettlement && Playback && PlaybackMouse!=null)
+            {
+                if(!f.Finished) Turn(PlaybackMouse(new Vector2(yaw,eyePitch)));
+                PlaceCamera(f.Body+Vector3.up*1.72f,Quaternion.Euler(eyePitch,yaw,0));
+                return;
+            }
             var bearing=f.Boss-f.Player;
             if((f.Locked || ExternalSettlement && Playback) && (!firstPerson || Playback) && bearing.sqrMagnitude>.0001f)
                 yaw=Quaternion.LookRotation(bearing).eulerAngles.y;

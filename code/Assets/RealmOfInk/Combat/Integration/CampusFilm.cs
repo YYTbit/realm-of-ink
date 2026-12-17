@@ -1,57 +1,115 @@
 using UnityEngine;
+using RealmOfInk.Spatial;
 
 namespace RealmOfInk.Combat.Integration
 {
     public sealed partial class CombatJourney
     {
-        // Only the offline recorder directs the camera. Combat stays on the usual demo path.
         const float SchoolHold=8.6f, GateHold=8.4f;
         internal const int FilmEndingFrames=30*18;
         float gateTime;
-        Quaternion gateEntry;
         bool Touring => recording && State==Phase.Courtyard && pack!=null && pack.Cleared &&
             (pack.North ? gateTime<GateHold : transit<SchoolHold);
+        Vector2 gaze=new(90,-9), gazeSpeed, filmMouse;
+        OrbitCamera filmRig;
+        float aimError;
+        int dragonPens;
 
-        static float Ease(float time,float start,float end) =>
-            Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,time));
-
-        void LookAround()
+        // Angles are yaw and pitch in degrees. A held stroke consumes the mouse.
+        public static Vector2 TurnTowards(Vector2 current,Vector2 target,ref Vector2 velocity,
+            float dt,bool drawing,bool tracking)
         {
-            var lens=trial.View;
-            if(!pack.North)
+            if(drawing) { velocity=Vector2.zero; return current; }
+            var error=new Vector2(Mathf.DeltaAngle(current.x,target.x),Mathf.Clamp(target.y,-78,78)-current.y);
+            float speed=tracking?192:86;
+            if(dt<=0) return current;
+            var desired=Vector2.ClampMagnitude(error*(tracking?10:4.3f),speed);
+            velocity=Vector2.MoveTowards(velocity,desired,dt*(tracking?1420:345));
+            var change=velocity*dt;
+            if(change.sqrMagnitude>=error.sqrMagnitude && Vector2.Dot(change,error)>=0)
             {
-                // Wait for the fragments to fall. Follow the roof from the wing to the cupola.
-                float t=transit;
-                float right=Ease(t,1.4f,3.3f), left=Ease(t,3.4f,6.2f), turn=Ease(t,6.3f,SchoolHold);
-                float yaw=90+right*37-left*68-turn*59;
-                float pitch=-9-9*right+13*left+13*turn;
-                lens.fieldOfView=75-17*(right-left);
-                lens.transform.rotation=Quaternion.Euler(pitch,yaw,0);
+                velocity=Vector2.zero;
+                return current+error;
+            }
+            var result=current+change;
+            result.y=Mathf.Clamp(result.y,-78,78);
+            return result;
+        }
+
+        static Vector2 Bearing(Vector3 direction)
+        {
+            if(direction.sqrMagnitude<.0001f) return Vector2.zero;
+            var a=Quaternion.LookRotation(direction).eulerAngles;
+            return new Vector2(a.y,Mathf.DeltaAngle(0,a.x));
+        }
+
+        void Steer(Vector2 target,bool tracking,bool held,float vertical)
+        {
+            var next=TurnTowards(gaze,target,ref gazeSpeed,Time.deltaTime,held,tracking);
+            filmMouse=new Vector2((next.x-gaze.x)/3,(gaze.y-next.y)/vertical);
+            gaze=next;
+            aimError=new Vector2(Mathf.DeltaAngle(gaze.x,target.x),gaze.y-target.y).magnitude;
+        }
+
+        void CampusLook()
+        {
+            if(!filmRig) filmRig=trial.View.GetComponent<OrbitCamera>();
+            if(crossing.Drawing)
+            {
+                filmMouse=gazeSpeed=Vector2.zero;
+                return;
+            }
+            if(trial.AvenueOpen && trial.AwaitingAwakening && trial.View.transform.position.z<-21)
+            {
+                gaze=Bearing(trial.View.transform.forward);
+                gazeSpeed=filmMouse=Vector2.zero;
+                return;
+            }
+            var target=new Vector2(0,2);
+            bool tracking=false;
+            if(!pack.Cleared)
+            {
+                target=Bearing(sky.World(pack.Position[pack.Focus])-trial.View.transform.position);
+                tracking=true;
+            }
+            else if(!pack.North && trial.AvenueOpen)
+                target=new Vector2(0,26);
+            else if(!pack.North)
+            {
+                if(transit<1.25f) target=new Vector2(90,-9);
+                else if(transit<2.96f) target=new Vector2(122,-16);
+                else if(transit<4.25f) target=new Vector2(94,-20);
+                else if(transit<5.92f) target=new Vector2(61,-6);
+                else if(transit<6.95f) target=new Vector2(28,1);
             }
             else
             {
-                // The last attack can end off-axis. Start exactly where the player was looking.
-                float t=gateTime;
-                float scan=Ease(t,1.7f,4.6f), focus=Ease(t,4.6f,6), leave=Ease(t,7.1f,GateHold);
-                var sweep=Quaternion.Euler(-6+9*scan,-46+86*scan,0);
-                var gate=Quaternion.LookRotation(new Vector3(0,9.12f,7)-lens.transform.position);
-                var look=Quaternion.Slerp(Quaternion.Slerp(gateEntry,sweep,Ease(t,0,1.7f)),gate,focus);
-                lens.transform.rotation=Quaternion.Slerp(look,Quaternion.identity,leave);
-                lens.fieldOfView=75-36*(focus-leave);
+                if(gateTime<1.9f) target=new Vector2(-37,-4);
+                else if(gateTime<3.55f) target=new Vector2(-9,4);
+                else if(gateTime<5.1f) target=new Vector2(36,-6);
+                else if(gateTime<7.1f) target=Bearing(new Vector3(0,9.12f,7)-trial.View.transform.position);
             }
+            Steer(target,tracking,tracking && reader.Drawing,2.5f);
+            filmRig.Turn(filmMouse.x,filmMouse.y);
+        }
+
+        Vector2 DragonLook(Vector2 current)
+        {
+            gaze=current;
+            var target=Bearing(battle.Fight.DragonHead-battle.Fight.Body-Vector3.up*1.72f);
+            Steer(target,true,reader.Drawing,2);
+            return filmMouse;
         }
 
         void HallPanorama()
         {
-            var lens=trial.View;
             float t=stateTime;
-            float arrive=Ease(t,0,2.5f);
-            float left=Ease(t,2.5f,4.6f), right=Ease(t,4.7f,8.1f), center=Ease(t,8.2f,10.1f);
-            var eye=new Vector3(0,1.86f,18);
-            var hall=Quaternion.LookRotation(new Vector3(0,8.4f,50)-eye);
-            var pan=hall*Quaternion.Euler(6*left-4*right-2*center,-51*left+100*right-49*center,0);
-            lens.transform.SetPositionAndRotation(Vector3.Lerp(lastEye,eye,arrive),Quaternion.Slerp(lastLook,pan,arrive));
-            lens.fieldOfView=Mathf.Lerp(lastFov,67,arrive)-16*center;
+            if(t<1.6f) { filmMouse=Vector2.zero; return; }
+            var hall=Bearing(new Vector3(0,8.4f,50)-battle.transform.TransformPoint(overlook));
+            Vector2 target=t<3.2f?hall:t<4.9f?hall+new Vector2(-43,6):
+                t<6.1f?hall+new Vector2(-8,-2):t<8f?hall+new Vector2(44,3):hall;
+            Steer(target,false,false,2);
+            angles=gaze;
         }
 
         void FilmCaption(Color gold,Color paper)

@@ -106,25 +106,41 @@ namespace RealmOfInk.Combat.Integration
                 return false;
             }
             bool down=!reader.Drawing;
+            bool duel=recording && State==Phase.Battle;
+            if(recording && down && aimError>(duel?6:10) && !(duel && dragonPens>=2 && battle.Fight.GuardRecovery<.45f))
+                return false;
             if(down)
             {
                 penTime=0;
                 // Commit to straight strokes, then draw circles as guard recovers.
                 bool gate=State==Phase.Courtyard && pack.North;
                 bool dragon=State==Phase.Battle;
-                bool press=gate && pack.Life>50 || dragon && battle.Fight.HP>battle.Fight.CampusDamage;
+                bool press=gate && pack.Life>(recording?74:50) || dragon && battle.Fight.HP>battle.Fight.CampusDamage;
                 bool guard=dragon ? battle.Fight.GuardRecovery<.45f : pack.Parry<.36f;
+                if(duel) press=dragonPens<2;
                 strokeIndex=demoIndex*2+(!press && guard && demoIndex>0?1:0);
                 sound.Play("Brush",.38f);
             }
             else penTime+=Time.deltaTime;
             float duration=(strokeIndex%2==0?.34f:.46f)+.025f*(demoIndex%3);
+            if(duel) duration=strokeIndex%2==0?.29f:.42f;
+            else if(recording && pack.North && strokeIndex%2==0) duration=.28f;
             bool up=penTime>=duration && reader.Readiness>=1;
             var point=DemoPoint(strokeIndex,penTime/duration,Screen.width,Screen.height);
+            if(duel && strokeIndex%2==0)
+            {
+                var center=new Vector2(Screen.width,Screen.height)*.5f;
+                point=Vector2.Lerp(center,point,.61f+.085f*(dragonPens%4));
+            }
             reader.ReadPointer(1,point,down,!up,up);
             if(!up) return false;
             demoIndex++;
             nextInk=demoIndex%2==0?.19f:.08f;
+            if(duel)
+            {
+                dragonPens++;
+                nextInk=.28f+.07f*(dragonPens%4);
+            }
             if(!reader.Cast) return false;
             if(reader.Lines!=1) throw new InvalidOperationException("Expected a single stroke");
             return ReleaseInk(view);
@@ -322,6 +338,12 @@ namespace RealmOfInk.Combat.Integration
             battle.SetFirstPerson(FirstPerson);
             stats.Enter(2);
             Attempts++;
+            if(recording)
+            {
+                dragonPens=0;
+                gazeSpeed=Vector2.zero;
+                nextInk=.84f;
+            }
             Change(Phase.Battle);
         }
 
@@ -345,6 +367,7 @@ namespace RealmOfInk.Combat.Integration
             lastFov=trial.View.fieldOfView;
             lastEye=trial.View.transform.position;
             lastLook=trial.View.transform.rotation;
+            if(recording) { gaze=angles; gazeSpeed=Vector2.zero; }
             Change(Phase.Cleared);
             Debug.Log($"Journey settlement id={id} wins={Victories} attempts={Attempts} steps={battle.Steps+1} "+
                       $"strokes={finalInk} impacts={battle.Strikes} hurts={battle.Wounds} life={battle.Fight.HP:0}");
@@ -471,6 +494,7 @@ namespace RealmOfInk.Combat.Integration
             }
             if(State==Phase.Courtyard)
             {
+                if(recording) CampusLook();
                 if(NeedBriefing(1) || !trial.AwaitingAwakening && NeedBriefing(2)) return;
                 if(crossing.Drawing)
                 {
@@ -678,16 +702,16 @@ namespace RealmOfInk.Combat.Integration
         Vector2 angles;
         void AfterFlight()
         {
-            if(recording) { HallPanorama(); return; }
+            if(recording) HallPanorama();
             if(stateTime>=1.6f && !smoke)
             {
-                if(Cursor.lockState==CursorLockMode.Locked)
+                if(!recording && Cursor.lockState==CursorLockMode.Locked)
                 {
                     angles.x+=Input.GetAxisRaw("Mouse X")*2;
                     angles.y=Mathf.Clamp(angles.y-Input.GetAxisRaw("Mouse Y")*2,-78,78);
                 }
                 const float up=0;
-                var dir=new Vector3(Input.GetAxisRaw("Horizontal"),up,Input.GetAxisRaw("Vertical"));
+                var dir=recording?Vector3.zero:new Vector3(Input.GetAxisRaw("Horizontal"),up,Input.GetAxisRaw("Vertical"));
                 overlook+=Quaternion.Euler(0,angles.x,0)*Vector3.ClampMagnitude(dir,1)*Time.deltaTime*11;
                 overlook.x=Mathf.Clamp(overlook.x,-30,30);
                 overlook.y=Mathf.Clamp(overlook.y,1.65f,34);
@@ -703,6 +727,7 @@ namespace RealmOfInk.Combat.Integration
         void LateUpdate()
         {
             if(eyes==null || Paused || resumeFrame==Time.frameCount) return;
+            eyes.MouseMotion=recording?filmMouse:Vector2.zero;
             eyes.Pen(reader,State==Phase.Courtyard && pack!=null ? pack.Guard : 0);
             if(State==Phase.Cleared)
                 eyes.Draw(trial.View,trial.View.transform.position,0,null,!Automatic);
@@ -747,15 +772,13 @@ namespace RealmOfInk.Combat.Integration
             if(shadow) shadow.gameObject.SetActive(!flying);
             if(!flying) sound.Walk(delta.magnitude,trial.AwaitingAwakening || feet.y<.18f);
             sky.Render(trial.SchoolTravel,trial.View,pack,transit,trial.Plaza);
-            if(Automatic && !pack.Cleared && !pack.Failed && (trial.AwaitingAwakening || pack.North))
+            if(Automatic && !recording && !pack.Cleared && !pack.Failed && (trial.AwaitingAwakening || pack.North))
             {
                 var eye=trial.View.transform;
                 var direction=sky.World(pack.Position[pack.Focus])-eye.position;
                 if(direction.sqrMagnitude>.01f) eye.rotation=Quaternion.LookRotation(direction);
             }
-            if(recording && pack.North && !pack.Cleared) gateEntry=trial.View.transform.rotation;
-            if(Touring) LookAround();
-            if(admireBridge>0)
+            if(!recording && admireBridge>0)
                 trial.View.transform.rotation=Quaternion.Euler(Mathf.SmoothStep(0,24,admireBridge*2),0,0);
             previous=anchor;
             // Place the rigs once before freezing the view. The encounter clock is still at zero.
@@ -777,6 +800,7 @@ namespace RealmOfInk.Combat.Integration
             battle.Started-=OnStarted;
             battle.gameObject.SetActive(true);
             battle.Started+=OnStarted;
+            if(recording) battle.PlaybackMouse=DragonLook;
             battle.ResetTrial(Automatic && (!smoke || lostOnce));
             if(NeedBriefing(4))
             {
@@ -807,6 +831,7 @@ namespace RealmOfInk.Combat.Integration
                 battle.Started-=OnStarted;
                 battle.BossDefeated-=OnDefeated;
                 battle.DrawingAccepted-=OnDrawing;
+                if(recording) battle.PlaybackMouse=null;
             }
             art?.Dispose();
             if(font) Destroy(font);
