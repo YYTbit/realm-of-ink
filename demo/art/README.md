@@ -4,7 +4,9 @@
 
 [封面菜单](title-screen.jpg) · [计算机学院](intro-school.jpg) · [北门题字](north-inscription.jpg) · [落败重来](defeat.jpg)
 
-[封面原画](../../code/Assets/RealmOfInk/Combat/Resources/RealmTitle.png)由 OpenAI 图像工具绘制，怀士堂双山墙和中央柱廊参照[中山大学校方照片](https://wgb.sysu.edu.cn/sites/default/files/inline-images/1_10.png)。画面将三场战斗中的红棉镇灵兽、大鹏和苍龙合绘于怀士堂前。封面菜单截图包含 Unity 绘制的选项和地点。下方的校园与战斗画面来自程序运行。
+[封面原画](../../code/Assets/RealmOfInk/Combat/Resources/RealmTitle.png)由 OpenAI 图像工具绘制，左侧依据[计算机学院照片](https://cse.sysu.edu.cn/sites/default/files/20170906100021540.jpg)与[实机夜景](college-night.jpg)绘制白色塔楼与红砖楼翼，右侧依照[怀士堂正面](https://wgb.sysu.edu.cn/sites/default/files/inline-images/1_10.png)描绘双山墙与中央柱廊。地面的电路线在笔锋下化作青绿山水。封面菜单截图包含 Unity 绘制的选项和地点。
+
+Windows 主线实机取景依次为[学院雨夜](campus-kapok.jpg)、[夜幕破碎](campus-dawn.jpg)、[北门日景](campus-peng.jpg)和[怀士堂彩墨](unity-ink.png)。
 
 [两笔闪电](unity-freehand.png) · [横线击中光塔](unity-impact.png) · [五兽同场](unity-pack.png) · [前往康乐园](unity-street.png)
 

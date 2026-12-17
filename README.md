@@ -1,6 +1,6 @@
 # 山河入墨 · Realm of Ink
 
-![山河入墨游戏封面](demo/art/title-screen.jpg)
+![山河入墨 · 从计算机学院的赛博雨夜到怀士堂的青绿山水](demo/art/title-screen.jpg)
 
 [本地运行](#当前版本与操作) · [网页试玩](https://yytbit.github.io/realm-of-ink/) · [技术架构](#技术架构) · [六项实机验证](#六个模块的实机验证) · [设计与迭代](#设计与迭代)
 
@@ -92,9 +92,9 @@ Windows 版从[计算机学院 · 神笔初醒](demo/art/intro-school.jpg)开始
 
 **轮廓冲击波** 从右手笔尖飞出。与神兽的来招相撞时，薄墨散开，势均力敌时双方抵消，浓墨破招后继续向前。闭环只用于防御，松笔时展开[墨盾](demo/art/ink-shield.jpg)。冷却期间再次画圈不会发射冲击波。命中建筑时，墨色沿墙面绽开，墙体保持完整。
 
-| [红棉花潮](demo/art/unity-kapok.jpg) | [大鹏展翼](demo/art/unity-quill.jpg) | [水墨之战](demo/art/unity-ink.png) |
-|---|---|---|
-| ![花潮](demo/art/unity-kapok.jpg) | ![大鹏](demo/art/unity-quill.jpg) | ![苍龙](demo/art/unity-ink.png) |
+| [学院雨夜](demo/art/campus-kapok.jpg) | [夜幕破碎](demo/art/campus-dawn.jpg) | [北门日景](demo/art/campus-peng.jpg) | [怀士堂彩墨](demo/art/unity-ink.png) |
+|---|---|---|---|
+| ![学院霓虹下的红棉镇灵兽](demo/art/campus-kapok.jpg) | ![夜景碎片间露出日光下的学院楼](demo/art/campus-dawn.jpg) | ![日光下的大鹏与北门](demo/art/campus-peng.jpg) | ![苍龙与彩墨怀士堂](demo/art/unity-ink.png) |
 
 [六项图形学演示与代码入口](docs/SHOWCASE.md) · [同机位原色](demo/art/unity-lit.png) · [彩墨](demo/art/unity-ink.png) · [战后漫游](demo/art/unity-after.png)
 
@@ -162,6 +162,8 @@ flowchart LR
 ### 从雨庭倒影到怀士堂彩墨
 
 **雨庭的第二台相机。** 站在学院门口横移，倒影中的窗框会跟着视点移动。[反射相机](code/Assets/RealmOfInk/Combat/Integration/RainMirror.cs)把主相机的观察矩阵与地面镜像变换相乘，以地面作为斜裁剪面。镜像会翻转三角形绕序，绘制倒影时需要同步反转剔除方向。反射贴图按主视口的一半宽度分配，限制在 320 至 960 像素，尺寸变化时才重新分配。地面和第一人称手部暂时隐藏，反射贴图绘制完成后恢复。按 **F2** 可以在原地比较开关效果。
+
+**从霓虹到日光。** 红棉镇灵兽落败时，留意碎片后的白色塔楼。它和雨夜里的是同一栋学院楼。[夜景捕获](code/Assets/RealmOfInk/Combat/Integration/DawnGlass.cs)将相机的最后一帧铺在 19 × 12 个网格单元上，每格沿一条对角线切开。[顶点着色器](code/Assets/RealmOfInk/Combat/Resources/Splinter.shader)让 456 块三角形从画面中心向外依次翻转、抛落，露出日光下的校园。穿过北门抵达怀士堂，色彩再随墨迹向四周晕开。
 
 **屋脊的高光和落在墙上的阴影。** 在联合光影实验中，[光源深度图](code/Assets/RealmOfInk/Shadow/CustomShadowMap.cs)保存从光源看出去最近的表面。[阴影采样](code/Assets/RealmOfInk/Shadow/Shaders/ShadowSampling.hlsl)将接收点投回光源空间，引入常量偏移和斜率偏移，再对邻域深度比较结果求平均，得到可见度。我们的 [Phong 着色器](code/Assets/RealmOfInk/Lighting/Shaders/Phong.shader)用它调制漫反射和镜面反射，保留环境光。固定光源切换 Gouraud 与 Phong 着色，可以看到细窄的高光在逐顶点计算时容易落到顶点之间，逐片元计算则能在三角形内部捕捉到它。
 
