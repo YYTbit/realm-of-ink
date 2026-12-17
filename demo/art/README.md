@@ -4,7 +4,7 @@
 
 [封面菜单](title-screen.jpg) · [计算机学院](intro-school.jpg) · [北门题字](north-inscription.jpg) · [落败重来](defeat.jpg)
 
-[封面原画](../../code/Assets/RealmOfInk/Combat/Resources/RealmTitle.png)使用 OpenAI 图像工具生成。封面菜单截图包含 Unity 绘制的选项和地点。下方的校园与战斗画面来自程序运行。
+[封面原画](../../code/Assets/RealmOfInk/Combat/Resources/RealmTitle.png)由项目组绘制。封面菜单截图包含 Unity 绘制的选项和地点。下方的校园与战斗画面来自程序运行。
 
 [两笔闪电](unity-freehand.png) · [横线击中光塔](unity-impact.png) · [五兽同场](unity-pack.png) · [前往康乐园](unity-street.png)
 
