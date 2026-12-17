@@ -2,7 +2,9 @@
 
 ![山河入墨 · 从计算机学院的赛博雨夜到怀士堂的青绿山水](demo/art/title-screen.jpg)
 
-[观看实机录像](demo/CampusJourney.mp4) · [本地运行](#当前版本与操作) · [网页试玩](https://yytbit.github.io/realm-of-ink/) · [技术架构](#技术架构) · [图形学技术与深入探索](#图形学技术与深入探索) · [六项实机验证](#六个模块的实机验证) · [设计与迭代](#设计与迭代)
+[观看实机录像](demo/CampusJourney.mp4) · [Windows 运行说明](release/README.md) · [Unity 工程](code) · [操作指南](#当前版本与操作) · [技术架构](#技术架构) · [图形学技术与深入探索](#图形学技术与深入探索) · [六项实机验证](#六个模块的实机验证) · [设计与迭代](#设计与迭代)
+
+《山河入墨》是一款以中山大学为舞台的第一人称三维动作游戏。玩家从计算机学院出发，沿康乐园河岸穿过北门，在怀士堂迎战苍龙。手绘笔迹决定桥梁的形态、墨浪的攻击范围与墨盾的触发。游戏采用 Unity 6 与 URP 开发，运行于 Windows x64。
 
 ## 故事
 
@@ -44,10 +46,6 @@ AI认为，既然自己已经能够创造万物，那么保存每一份原始历
 
 **现在，轮到你了。**
 
-[网页试玩](https://yytbit.github.io/realm-of-ink/) · [三维造物馆](https://yytbit.github.io/realm-of-ink/atelier.html?model=scholar) · [空间实验室](https://yytbit.github.io/realm-of-ink/space-lab.html) · [光影实验室](https://yytbit.github.io/realm-of-ink/shadow-lab.html)
-
-[计算机学院楼](https://yytbit.github.io/realm-of-ink/atelier.html?model=cse) · [守印人近景](https://yytbit.github.io/realm-of-ink/atelier.html?model=scholar&view=portrait) · [第一人称试玩](https://yytbit.github.io/realm-of-ink/adventure.html?view=first)
-
 ![东校园雨夜，Unity Windows 第一人称实机画面](demo/art/unity-court.jpg)
 
 | [计算机学院](demo/art/college-night.jpg) | [南校园北门](demo/art/north-gate.jpg) | [怀士堂](demo/art/huaishi.jpg) |
@@ -55,8 +53,6 @@ AI认为，既然自己已经能够创造万物，那么保存每一份原始历
 | ![学院楼夜景](demo/art/college-night.jpg) | ![國立中山大學](demo/art/north-gate.jpg) | ![怀士堂正面](demo/art/huaishi.jpg) |
 
 [Unity 建筑取景与建模依据](docs/art/VISUAL_UPGRADE.md) · [学院日景](demo/art/college-day.jpg) · [北门背面](demo/art/north-gate-back.jpg)
-
-[当前版本与操作](#当前版本与操作) · [故事](#故事) · [玩法设计](#玩法设计) · [图形学与康乐园](#图形学与康乐园) · [技术架构](#技术架构)
 
 ## 玩法设计
 
@@ -109,15 +105,15 @@ Windows 版提供「开始游戏」与「自动演示」两种模式，均采用
 
 [六项图形学演示与代码入口](docs/SHOWCASE.md) · [同机位原色](demo/art/unity-lit.png) · [彩墨](demo/art/unity-ink.png) · [战后漫游](demo/art/unity-after.png)
 
-**浏览器版** [第一人称试玩](https://yytbit.github.io/realm-of-ink/adventure.html?view=first)保留三符印路线。左键依次画 Z、V 和圆，或用 J、K、L 施法。E 交互，R 切换画境，B 绘画，C 打开图志。
+## AI 识印与自由绘制
 
-## AI 识印与青铜神树
+[笔迹识别器](code/Assets/RealmOfInk/Combat/Integration/SigilReader.cs)将单笔轨迹按弧长重采样为 16 个二维点，并将每个坐标轴上的取值归一化至 `[−1, 1]`。神经网络接收 32 个坐标值，经过 12 个隐藏单元，计算引雷、展翼、补日及其他笔迹的分类概率。[训练脚本](site/art/train-sigils.mjs)生成变形笔迹，Unity 加载[模型权重](code/Assets/RealmOfInk/Combat/Resources/KangyuanSigil.json)在本地完成推理。
 
-符印分类器将每条轨迹按弧长重采样为 16 个二维点。网络接收 32 个坐标值，通过 12 个隐藏单元计算引雷、展翼、补日及其他笔迹的分类分数。[训练脚本](site/art/train-sigils.mjs)通过程序生成变形笔迹。浏览器与 Windows 客户端使用[同一组权重](code/Assets/RealmOfInk/Combat/Resources/KangyuanSigil.json)在本地推理。浏览器版按顺序识别符印，判定阈值为 0.75。Windows 主线依据笔迹直接生成冲击波网格，保留玩家绘制的轮廓。
-
-学院楼取材于[东校园历史照片](https://icdh2016.github.io/ICDH2016/pages/content/uploads/media/programme_book_1129.pdf#page=22)，楼体尺度、背面和未来城市按游戏空间设计。神树三层九枝的造型参考[三星堆一号青铜神树](https://www.chinanews.com/gn/2024/07-23/10255975.shtml)。[国家超级计算广州中心](https://research.sysu.edu.cn/base/cs)与[计算机学院的超算研究](https://cse.sysu.edu.cn/research/team/01)提供了故事背景。
+当预测结果属于前三类且置信度达到 0.75 时，系统记录对应的符印名称。战斗判定独立于分类结果。开放笔迹直接生成与手绘轮廓一致的墨浪，闭合笔迹触发防御。
 
 ## 图形学与康乐园
+
+计算机学院楼的外观取材于[东校园历史照片](https://icdh2016.github.io/ICDH2016/pages/content/uploads/media/programme_book_1129.pdf#page=22)，楼体尺度与未来城市布局按游戏空间调整。[国家超级计算广州中心](https://research.sysu.edu.cn/base/cs)与[计算机学院的超算研究](https://cse.sysu.edu.cn/research/team/01)为「山河」工程提供了故事背景。
 
 康乐园的两处交互分别体现了手绘输入对三维几何的控制，以及非真实感渲染对场景外观的重建。河岸的桥面与远山共享同一条输入曲线。怀士堂的建筑、树冠和屋檐则为比较不同着色方法提供了固定的空间参照。
 
@@ -227,16 +223,15 @@ Windows 版基于 **Unity 6、URP 17、C# 与 HLSL**。Blender 负责建筑、�
 
 ### 05　阴影深度偏移与边缘过滤
 
-阴影贴图的深度比较可能将受光表面误判为遮挡区域，形成自阴影条纹。光影实验固定相机、光照方向与 1024 × 1024 深度图，将斜率偏移设为零。实验以射线与三角形的求交结果确定受光点，再改变常量深度偏移，统计误判数量。
+[光源相机](code/Assets/RealmOfInk/Shadow/CustomShadowMap.cs)将可见表面的深度写入纹理。[接收着色器](code/Assets/RealmOfInk/Shadow/Shaders/ShadowSampling.hlsl)将片元的世界坐标变换到光源空间，比较片元深度与纹理记录的最近深度。深度离散误差可能使受光表面产生自阴影条纹。常量偏移补偿基础误差，斜率偏移随表面法线与光照方向的夹角增大而增加。偏移过大会使阴影与物体分离。
 
-| [偏移 0](demo/shadow/1216/shadow-bias-zero.png) | [偏移 0.001](demo/shadow/1216/shadow-bias-corrected.png) |
-|---|---|
-| ![零偏移下的地面条纹](demo/shadow/1216/shadow-bias-zero.png) | ![增加偏移后的真实投影](demo/shadow/1216/shadow-bias-corrected.png) |
-| 35 个世界坐标测点中误判 14 个 | 同一批测点中误判 0 个 |
+| [关闭阴影](demo/lighting/shadow_off.png) | [Phong 着色与阴影](demo/lighting/shadow_phong.png) | [Gouraud 着色与阴影](demo/lighting/shadow_gouraud.png) |
+|---|---|---|
+| ![关闭阴影的参照画面](demo/lighting/shadow_off.png) | ![逐片元光照与阴影](demo/lighting/shadow_phong.png) | ![逐顶点光照与阴影](demo/lighting/shadow_gouraud.png) |
 
-第二组测量从相机可见区域选取 20 个点，直接读取接收材质输出的像素。常量偏移从 0 增至 0.001 后，误判点由 7 个降至 0 个。两组测量分别检验深度比较与最终绘制结果。偏移过大可能导致阴影与物体分离，因此光照方向或模型尺度变化后仍需复核接触边缘。
+[Windows 独立程序的光影实验记录](docs/STATUS.md)中，`IShadowProvider` 返回的光源深度图分辨率为 **1024 × 1024**。在常量偏移为 0.001 的条件下，深度值介于 0.3225 与 0.7430 之间，水平方向有 452 对相邻像素的深度差超过 0.01。地面可能覆盖整张深度图，因此实验同时检查深度范围与局部突变，以确认纹理中保留了物体边界。
 
-在另一组 **256 × 256** 深度图实验中，沿穿过阴影边界的直线采样。在 65 个测点中，硬阴影、3 × 3 PCF、5 × 5 PCF 分别产生 **0、32、44** 个介于全亮与全暗之间的像素。PCF 先逐点比较深度，再对遮挡结果求平均。增大过滤窗口可平滑阴影边缘，每个片元的采样次数也相应增至 9 次和 25 次。[光影实验记录](demo/shadow/README.md)分别列出 WebGL 深度生成、接收绘制和 CPU 提交耗时。Unity 的 F4 场景可独立开关阴影及采样核。
+PCF（Percentage-Closer Filtering）对邻域内各采样点分别进行深度比较，以通过比较的比例估计可见度。硬阴影、3 × 3 和 5 × 5 过滤核每个片元分别采样 1、9 和 25 次。可见度仅调制直接光照，遮挡区域仍保留环境光。在 **F4** 联合光影实验室中，按 **F8** 查看[深度图](demo/art/unity-shadow.png)，按 **P** 切换采样范围，使用方括号键调整深度偏移。
 
 ### 06　关节插值与运动碰撞
 
@@ -280,7 +275,7 @@ Windows 版提供以下六项实机验证。各实验通过控制模型、视角
 
 | 阶段 | 设计目标 | 实现与验证 |
 |---|---|---|
-| 第一阶段 · 空间原型 | 统一屏幕与世界坐标的映射 | 定义相机与拾取接口，在[空间实验室](https://yytbit.github.io/realm-of-ink/space-lab.html)检验投影与反投影误差。 |
+| 第一阶段 · 空间原型 | 统一屏幕与世界坐标的映射 | 定义相机与拾取接口，在 [Unity 空间实验室](demo/art/unity-space.png)检验投影与反投影误差。 |
 | 第二阶段 · 绘画造物 | 保持桥面几何与通行判定一致 | 沿[手绘路径](demo/art/bridge-stroke.jpg)展开截面，为渲染与碰撞生成共用网格。 |
 | 第三阶段 · 校园与光影 | 保留地标的建筑特征与材质层次 | 依据照片重建学院楼、北门和怀士堂，在[几何与光影实验](docs/SHOWCASE.md)中检查网格与光照，并对照原色和彩墨画面。 |
 | 第四阶段 · 动作与战斗 | 统一笔迹输入与攻防判定 | 集成教学、架桥和三场战斗，实现招式预警、闭环防御、扫掠检测与[受击反馈](demo/art/last-stand.jpg)。 |
@@ -298,5 +293,3 @@ Windows 版提供以下六项实机验证。各实验通过控制模型、视角
 - [资源来源](docs/ASSET_LICENSES.md)
 
 主分支为 `main`，各模块在独立分支开发，通过 PR 集成。接口与版本变更共同确认。
-
-网页试玩采用 GitHub Pages 项目部署。构建方式见 [部署说明](docs/DEPLOYMENT.md)。
