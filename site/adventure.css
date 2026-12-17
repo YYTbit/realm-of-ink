@@ -81,8 +81,10 @@ dialog.culture-dialog{width:min(930px,93vw)}.culture-layout{display:grid;grid-te
   #journey-intro .intro-controls{display:block;font-size:13px}
   #journey-intro .intro-links{display:flex;flex-wrap:wrap}
 }
-@media(max-height:530px) and (min-aspect-ratio:5/4){
+@media(max-height:530px) and (aspect-ratio > 5/4){
   #journey-intro .intro-controls{display:none}
-  #journey-intro .splash{margin:0;padding:0;width:42vw}
+  #journey-intro .splash{margin:0;padding:0;top:35%;width:min(20vw,36vh)}
+  #journey-intro .eyebrow{letter-spacing:.05em}
+  #journey-intro .start-row{gap:6px}
   #journey-intro .intro-links{margin-top:12px;gap:.4em .8em}
 }

@@ -75,6 +75,21 @@ namespace RealmOfInk.Combat.Integration
                 Diamond(x,y,r*2.5f,new Color(1,.45f,.07f,.12f*a));
                 Diamond(x,y,r,new Color(1,.81f,.38f,.88f*a));
             }
+            // Feather the menu backdrop before the illuminated school sign.
+            for(int i=0;i<20;i++)
+            {
+                float pad=i*4;
+                var shade=new Color(.005f,.03f,.052f,.061f);
+                Fill(0,348-pad,296+pad,286+2*pad,shade);
+                Fill(0,763-pad,348+pad,76+pad*1.75f,shade);
+            }
+            void Label(Rect area,string text,Color foreground)
+            {
+                style.normal.textColor=new Color(.006f,.022f,.036f,.95f);
+                GUI.Label(new Rect(area.x+1,area.y+2,area.width,area.height),text,style);
+                style.normal.textColor=foreground;
+                GUI.Label(area,text,style);
+            }
             int selected=-1;
             for(int k=0;k<(Application.isEditor?2:3);k++)
             {
@@ -96,14 +111,12 @@ namespace RealmOfInk.Combat.Integration
                 }
                 Diamond(95,y,active?7:5,active?gold:new Color(.63f,.57f,.45f));
                 style.fontSize=active?32:29;
-                style.normal.textColor=color;
-                GUI.Label(new Rect(114,y-33,175,66),options[k],style);
+                Label(new Rect(114,y-33,175,66),options[k],color);
             }
             Fill(73,800,38,1,gold);
             Diamond(113,800,5,gold);
             style.fontSize=18;
-            style.normal.textColor=gold;
-            GUI.Label(new Rect(116,781,284,38),"中山大学计算机学院   ·   2124",style);
+            Label(new Rect(116,781,284,38),"中山大学计算机学院   ·   2124",gold);
             GUI.matrix=saved;
             GUI.color=tint;
             GUI.depth=depth;
