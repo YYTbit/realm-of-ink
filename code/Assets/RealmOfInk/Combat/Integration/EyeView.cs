@@ -19,6 +19,7 @@ namespace RealmOfInk.Combat.Integration
             ink=reader;
             guard=remaining;
         }
+        public Vector2 MouseMotion { get; set; }
         public bool Bob { get; private set; }=true;
         public EyeView(Studio studio) { art=studio; }
 
@@ -82,8 +83,8 @@ namespace RealmOfInk.Combat.Integration
             if(dist>1) dist=0;
             step+=dist*2.36f;
             weight=Mathf.Lerp(weight,Mathf.Min(1.3f,dist/Mathf.Max(.01f,dt)/4),response);
-            lean=Mathf.Lerp(lean,ownsLock?Mathf.Clamp(Input.GetAxisRaw("Mouse X")*.3f,-1,1):0,response);
-            nod=Mathf.Lerp(nod,ownsLock?Mathf.Clamp(-Input.GetAxisRaw("Mouse Y")*.3f,-1,1):0,response);
+            lean=Mathf.Lerp(lean,Mathf.Clamp((ownsLock?Input.GetAxisRaw("Mouse X"):MouseMotion.x)*.3f,-1,1),response);
+            nod=Mathf.Lerp(nod,Mathf.Clamp(-(ownsLock?Input.GetAxisRaw("Mouse Y"):MouseMotion.y)*.3f,-1,1),response);
             float sway=Mathf.Sin(step)*weight,bounce=Mathf.Sin(step*2)*weight;
             if(Bob) view.transform.position+=Vector3.up*(.036f*bounce);
             float cast=ink.Throw;

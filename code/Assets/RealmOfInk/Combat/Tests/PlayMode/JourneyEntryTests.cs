@@ -10,6 +10,41 @@ namespace RealmOfInk.Combat.Tests
 {
     public sealed class JourneyEntryTests
     {
+        [TestCase(30)]
+        [TestCase(60)]
+        [TestCase(144)]
+        public void RecordingTurnsAlongShortArcAndStopsWhileDrawing(int fps)
+        {
+            var pose=new Vector2(355,0);
+            var velocity=Vector2.zero;
+            var target=new Vector2(5,-110);
+            float dt=1f/fps;
+            for(int i=0;i<fps*2;i++)
+            {
+                var next=CombatJourney.TurnTowards(pose,target,ref velocity,dt,false,true);
+                Assert.That(Vector2.Distance(next,pose),Is.LessThanOrEqualTo(192*dt+.001f));
+                Assert.That(next.y,Is.InRange(-78f,78f));
+                if(i==0)
+                {
+                    Assert.Greater(next.x,pose.x);
+                    Assert.AreEqual(next,CombatJourney.TurnTowards(next,target,ref velocity,dt,true,true));
+                    Assert.AreEqual(Vector2.zero,velocity);
+                }
+                pose=next;
+            }
+            Assert.AreEqual(365,pose.x,.01f);
+            Assert.AreEqual(-78,pose.y,.01f);
+        }
+
+        [Test]
+        public void RecordingPanDoesNotSnapOnReversal()
+        {
+            var velocity=new Vector2(86,0);
+            var next=CombatJourney.TurnTowards(Vector2.zero,new Vector2(-100,0),ref velocity,1f/30,false,false);
+            Assert.That(next.x,Is.InRange(0f,86f/30));
+            Assert.AreEqual(86-345f/30,velocity.x,.001f);
+        }
+
         [Test]
         public void RecoveryRewardsDeliberateStrokes()
         {

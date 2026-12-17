@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Threading.Tasks;
 using RealmOfInk.Shared;
 using UnityEngine;
 using Unity.Collections;
@@ -35,9 +36,10 @@ namespace RealmOfInk.Combat.Integration
         {
             if(kind==LogType.Exception || kind==LogType.Error) Application.Quit(1);
         }
+        float timeout=240;
         void Update()
         {
-            if(Time.realtimeSinceStartup>240) Application.Quit(1);
+            if(Time.realtimeSinceStartup>timeout) Application.Quit(1);
         }
 
         readonly WaitForEndOfFrame end=new();
@@ -140,26 +142,54 @@ namespace RealmOfInk.Combat.Integration
 
         IEnumerator Record(CombatJourney journey)
         {
-            string folder=Path.Combine(Application.persistentDataPath,"Kangleyuan","CampusFilm");
+            // The film advances in fixed steps, independent of JPEG encoding wall time.
+            timeout=Time.realtimeSinceStartup+900;
+            string folder=Path.Combine(Application.persistentDataPath,"Kangleyuan","CampusFilm",DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+            Debug.Log("Storm film folder "+folder);
             Directory.CreateDirectory(folder);
             var rgb=new Texture2D(Screen.width,Screen.height,TextureFormat.RGB24,false);
+            var width=(uint)rgb.width;
+            var height=(uint)rgb.height;
+            var format=rgb.graphicsFormat;
+            // Reuse a bounded set of CPU buffers. Unity camera and audio access stay on the main thread.
+            var pixels=new byte[3][];
+            var writers=new Task[pixels.Length];
+            for(int k=0;k<pixels.Length;k++) pixels[k]=new byte[rgb.GetRawTextureData<byte>().Length];
             using var file=new BinaryWriter(File.Create(Path.Combine(folder,"mix.f32")));
             float peak=0;
             try
             {
                 journey.StartDemo();
                 int ending=0, frames=0;
+                string lastStage=null;
                 for(int i=0;i<4800 && ending<CombatJourney.FilmEndingFrames;i++)
                 {
                     if(journey.State==CombatJourney.Phase.Cleared) ending++;
                     if(journey.State==CombatJourney.Phase.Defeat)
                         throw new InvalidOperationException("Film ended in defeat");
                     yield return end;
+                    string stage=journey.State==CombatJourney.Phase.Battle
+                        ? (journey.battle.Fight.Second?"Thunder":"Breath")
+                        : journey.State==CombatJourney.Phase.Courtyard
+                            ? journey.Patrol.Site+(journey.Patrol.Cleared?" cleared":"")
+                            : journey.State.ToString();
+                    if(stage!=lastStage)
+                    {
+                        Debug.Log($"Storm film frame={i} stage={stage}");
+                        lastStage=stage;
+                    }
                     rgb.ReadPixels(new Rect(0,0,rgb.width,rgb.height),0,0,false);
-                    File.WriteAllBytes(Path.Combine(folder,$"{i:D4}.jpg"),rgb.EncodeToJPG(93));
+                    int slot=i%pixels.Length;
+                    writers[slot]?.GetAwaiter().GetResult();
+                    var frame=pixels[slot];
+                    rgb.GetRawTextureData<byte>().CopyTo(frame);
+                    string name=Path.Combine(folder,$"{i:D4}.jpg");
+                    writers[slot]=Task.Run(()=>File.WriteAllBytes(name,
+                        ImageConversion.EncodeArrayToJPG(frame,format,width,height,0,93)));
                     peak=Mathf.Max(peak,MixFrame(file));
                     frames++;
                 }
+                foreach(var writer in writers) writer?.GetAwaiter().GetResult();
                 if(ending<CombatJourney.FilmEndingFrames) throw new InvalidOperationException("Film timed out");
                 Debug.Log($"Storm ending {journey.State} frames={frames}");
                 Debug.Log($"Storm film samples={AudioSettings.outputSampleRate} peak={peak:F4}");
